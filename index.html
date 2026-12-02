@@ -385,6 +385,9 @@ async function trackViews() {
 function showStats() {
   const box = document.createElement("div"); box.id = "stats";
   box.innerHTML = "<h3>點閱紀錄</h3><div class='sum'></div><ul></ul><p style='color:var(--muted);font-size:12px;margin-top:16px'>只顯示最近 200 筆。三星手機如果用 Chrome 開也認得出來，用其他瀏覽器可能會變成「其他 Android」。</p>";
+  const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "關閉");
+  x.style.cssText = "position:fixed;top:14px;right:16px;background:none;border:0;color:var(--cream);font-size:30px;line-height:1;cursor:pointer";
+  x.onclick = () => box.remove(); box.appendChild(x);
   document.body.appendChild(box);
   if (DEMO) { box.querySelector(".sum").textContent = "預覽模式不記錄，接上 Firebase 後才會有資料。"; return; }
   onSnapshot(query(collection(db, "visits"), orderBy("at", "desc"), limit(200)), (snap) => {
@@ -399,6 +402,12 @@ function showStats() {
   }, () => { box.querySelector(".sum").textContent = "讀不到資料，檢查一下 Firebase 規則。"; });
 }
 if (location.hash === STATS_KEY) setTimeout(showStats); else trackViews();
+// 留言板最上面那隻小狗連點 5 下（2 秒內）也能叫出點閱紀錄
+{ let taps = [];
+  document.querySelector("#board .head .dog").addEventListener("click", () => {
+    const now = Date.now(); taps = taps.filter(t => now - t < 2000); taps.push(now);
+    if (taps.length >= 5 && !$("stats")) { taps = []; showStats(); }
+  }); }
 function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); scrollTo(0, 0); }
 
 $("replay").onclick = () => { $("board").classList.remove("on"); $("fab").classList.remove("on"); playFilm(); };
