@@ -31,15 +31,22 @@ service cloud.firestore {
     // 點閱紀錄：可以新增；之後只能更新「停留秒數」，而且只能變多；不能刪
     match /visits/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(["brand", "model", "detail", "at", "dur"])
+      allow create: if request.resource.data.keys().hasOnly(["brand", "model", "detail", "dev", "at", "dur"])
         && request.resource.data.brand is string && request.resource.data.brand.size() < 20
         && request.resource.data.model is string && request.resource.data.model.size() < 60
         && (!("detail" in request.resource.data) || (request.resource.data.detail is string && request.resource.data.detail.size() < 80))
+        && (!("dev" in request.resource.data) || (request.resource.data.dev is string && request.resource.data.dev.size() < 20))
         && (!("dur" in request.resource.data) || request.resource.data.dur == 0)
         && request.resource.data.at == request.time;
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(["dur"])
         && request.resource.data.dur is int && request.resource.data.dur >= 0 && request.resource.data.dur < 86400
         && (!("dur" in resource.data) || request.resource.data.dur >= resource.data.dur);
+    }
+    // 儀表板幫裝置取的名字
+    match /devnames/{id} {
+      allow read: if true;
+      allow write: if request.resource.data.keys().hasOnly(["name"])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30;
     }
   }
 }
