@@ -171,6 +171,38 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats .add{font-size:11px;background:#2a2420;border:1px solid #4a3f33;color:#f2cf94;border-radius:6px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stats .st-more{display:block;margin:12px auto 0;background:none;border:1px solid #3a342c;color:var(--cream);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px}
 #stats *{min-width:0;max-width:100%}
+/* ---- 儀表板外觀 ---- */
+#stats{background:radial-gradient(120% 60% at 50% 0%,#1d1915 0%,#0d0c0b 60%);padding:0 16px 90px}
+#stats .st-top{position:sticky;top:0;z-index:3;margin:0 -16px 14px;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;background:#0f0d0ce6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #2a2520}
+#stats h3{font-family:var(--serif);font-size:19px;letter-spacing:.08em}
+#stats h3::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:9px;vertical-align:middle;box-shadow:0 0 10px var(--gold)}
+#stats section,#stats details.st-filter{background:linear-gradient(180deg,#1a1715,#141210);border:1px solid #2a2520;border-radius:16px;padding:6px 16px 16px;margin-top:14px;box-shadow:0 6px 18px #0006}
+#stats h4{font-size:14px;color:var(--cream);letter-spacing:.06em;margin:16px 0 12px;font-weight:700}
+#stats h4 small{color:var(--muted);font-weight:400}
+#stats .hero{border-radius:16px;padding:18px;background:linear-gradient(135deg,#3a2f24,#1c1814 70%);border-color:#4a3d2e;box-shadow:0 8px 22px #0007}
+#stats .hero b{font-size:22px}
+#stats .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#stats .sum div{border:1px solid #2a2520;background:#16130f;border-radius:14px;padding:14px 12px;text-align:left;font-size:12px}
+#stats .sum b{font-size:24px;font-family:var(--serif)}
+#stats .seg{display:flex;background:#0f0d0c;border:1px solid #2a2520;border-radius:999px;padding:3px;margin-bottom:14px}
+#stats .seg button{flex:1;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;border-radius:999px;transition:all .2s}
+#stats .seg button.on{background:var(--cream);color:var(--ink);font-weight:700}
+#stats .cmp{margin-bottom:14px}
+#stats .cmp.dim{opacity:.45}
+#stats .cmp-h{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:6px}
+#stats .cmp-h i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+#stats .cmp-h b{font-family:var(--serif);font-size:18px;color:var(--cream)}
+#stats .cmp-bar{height:12px;background:#24201b;border-radius:6px;overflow:hidden}
+#stats .cmp-bar b{display:block;height:100%;border-radius:6px;transition:width .5s}
+#stats .cmp-s{font-size:11px;color:var(--muted);margin-top:5px}
+#stats #stList li{border-bottom:0;background:#16130f;border:1px solid #241f1a;border-left:3px solid var(--gc,#3a342c);border-radius:10px;padding:10px 10px 10px 12px;margin-bottom:8px}
+#stats .day-h{font-size:12px;margin:16px 2px 8px}
+#stats #stList .meta{display:flex;align-items:center;gap:6px;margin-top:4px;min-width:0}
+#stats #stList .meta small{margin:0}
+#stats .vg{appearance:none;-webkit-appearance:none;margin:0;flex:none;font-size:11px;padding:1px 8px;border-radius:999px;background:#24201b;border-color:#3a342c;color:var(--gold)}
+#stats .mb{background:#16130f;border:1px solid #241f1a;border-radius:12px;padding:10px 12px}
+#stats .chips button{border-radius:999px}
+#stats .st-del{border-color:#4a2a27;font-size:12px}
 #stats .st-me{display:block;margin:16px auto 0;background:none;border:1px solid #3a342c;color:var(--muted);border-radius:999px;padding:7px 16px;font:inherit;font-size:13px}
 .film-again{display:block;margin:14px auto 0;background:none;border:1px solid #3a342c;color:var(--muted);border-radius:999px;padding:5px 14px;font:inherit;font-size:13px}
 .jump{position:fixed;z-index:51;right:14px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transition:opacity .4s}
@@ -694,6 +726,9 @@ function showStats() {
       <div class="chips mini"><button id="stAll">全選</button><button id="stNone">全部取消</button><button id="stMove">⇄ 移動分組</button></div>
       <p class="st-tip" id="stMoveTip" hidden>點裝置，選要搬去哪一組；再按一次「⇄ 移動分組」結束。</p>
     </details>
+    <section class="st-cmp"><h4>分組比較 <small id="stCmpR"></small></h4>
+      <div class="seg" id="stCmpM"><button data-m="avg" class="on">平均一次</button><button data-m="tot">累積時間</button><button data-m="n">次數</button><button data-m="days">天數</button></div>
+      <div id="stCmp"></div></section>
     <section><h4>每一次</h4><div id="stList"></div><button class="st-more" id="stMore"></button><button class="st-del" id="stDelAll"></button></section>
     <section><h4>時間曲線</h4><div id="stLine"></div></section>
     <section><h4>幾點在看</h4><div id="stHour"></div></section>
@@ -727,6 +762,22 @@ function showStats() {
   [$("stFrom"), $("stTo")].forEach((i) => i.onchange = () => { box.querySelectorAll("#stRange button").forEach((b) => b.classList.remove("on")); rangeName = `${$("stFrom").value || "最早"} ～ ${$("stTo").value || "今天"}`; draw(); });
   $("stAll").onclick = () => { off.clear(); gOn = new Set(GROUP_ORDER); saveF(); draw(); };
   $("stNone").onclick = () => { gOn.clear(); saveF(); draw(); };
+  let cmpM = store.get("c-st-cmp") || "avg";
+  box.querySelectorAll("#stCmpM button").forEach((b) => { b.classList.toggle("on", b.dataset.m === cmpM);
+    b.onclick = () => { cmpM = b.dataset.m; store.set("c-st-cmp", cmpM); box.querySelectorAll("#stCmpM button").forEach((x) => x.classList.toggle("on", x === b)); draw(); }; });
+  function drawCmp(from, to) {
+    const rows = GROUP_ORDER.map((g) => { const xs = all.filter((s) => grpS(s) === g && s.ms >= from && s.ms <= to), wd = xs.filter((s) => s.dur);
+      const tot = xs.reduce((a, s) => a + s.dur, 0);
+      return { g, n: xs.length, tot, avg: wd.length ? Math.round(tot / wd.length) : 0, days: new Set(xs.map((s) => dayLabel(s.ms))).size }; }).filter((r) => r.n);
+    const el = $("stCmp"); if (!rows.length) { el.innerHTML = '<p class="st-note">這段時間沒有資料</p>'; return; }
+    const fmt = (r, m) => m === "n" ? `${r.n} 次` : m === "days" ? `${r.days} 天` : r[m] ? dur(r[m]) : "—";
+    const mx = Math.max(...rows.map((r) => r[cmpM]), 1);
+    el.innerHTML = rows.sort((a, b) => b[cmpM] - a[cmpM]).map((r) => `<div class="cmp${gOn.has(r.g) ? "" : " dim"}">
+      <div class="cmp-h"><span><i style="background:${GROUPS[r.g].pal[0]}"></i>${GROUPS[r.g].name}</span><b>${fmt(r, cmpM)}</b></div>
+      <div class="cmp-bar"><b style="width:${Math.max(r[cmpM] / mx * 100, r[cmpM] ? 3 : 0)}%;background:linear-gradient(90deg,${GROUPS[r.g].pal[2]},${GROUPS[r.g].pal[0]})"></b></div>
+      <div class="cmp-s">${["n", "days", "tot", "avg"].filter((m) => m !== cmpM).map((m) => `${{ n: "次數", days: "天數", tot: "累積", avg: "平均" }[m]} ${fmt(r, m)}`).join("　")}</div></div>`).join("");
+    $("stCmpR").textContent = `· ${rangeName}`;
+  }
   let moving = false;
   $("stMove").onclick = () => { moving = !moving; $("stMove").classList.toggle("on", moving); $("stMoveTip").hidden = !moving; draw(); };
   $("stMore").onclick = () => { showN += 50; draw(); };
@@ -810,6 +861,7 @@ function showStats() {
     const ss = all.filter((s) => { const k = devKey(s); return gOn.has(grpS(s)) && !off.has(k) && s.ms >= from && s.ms <= to; });
     $("stFilterSum").textContent = `篩選：${rangeName} · ${GROUP_ORDER.filter((g) => gOn.has(g)).map((g) => GROUPS[g].name).join("、") || "沒有選分組"}`;
 
+    drawCmp(from, to);
     // 最近一次
     const last = ss[0];
     $("stHero").innerHTML = last ? `<small>最近一次來看</small><b></b><span></span>` : `<small>這段時間</small><b>還沒有人來看</b>`;
@@ -830,11 +882,12 @@ function showStats() {
         list.appendChild(h); ul = document.createElement("ul"); list.appendChild(ul);
       }
       const k = devKey(s), li = document.createElement("li");
-      li.innerHTML = `<span class="t">${hm(s.ms)}</span><div class="who"><div class="nm"><i style="background:${cv.col(k)}"></i><span></span></div><small></small><div class="adds"></div><select class="vg" aria-label="這筆的分組"></select></div><span class="d">${s.durSet || s.dur ? dur(s.dur) : ""}</span><button class="x" aria-label="刪掉這筆">✕</button>`;
+      li.innerHTML = `<span class="t">${hm(s.ms)}</span><div class="who"><div class="nm"><i style="background:${cv.col(k)}"></i><span></span></div><div class="meta"><select class="vg" aria-label="這筆的分組"></select><small></small></div><div class="adds"></div></div><span class="d">${s.durSet || s.dur ? dur(s.dur) : ""}</span><button class="x" aria-label="刪掉這筆">✕</button>`;
       li.querySelector(".nm span").textContent = label(s);
       const sg = grpS(s), vg = li.querySelector(".vg");
       vg.innerHTML = GROUP_ORDER.map((x) => `<option value="${x}"${x === sg ? " selected" : ""}>${GROUPS[x].name}${visitGrp(s) === x ? "（單筆）" : ""}</option>`).join("");
       vg.onchange = (e) => setVisitGrp(s, e.target.value);
+      li.classList.add("g-" + sg); li.style.setProperty("--gc", GROUPS[sg].pal[0]);
       li.querySelector("small").textContent = [meta[k]?.name ? s.model : "", s.detail || "", s.n > 1 ? `合併 ${s.n} 筆` : ""].filter(Boolean).join(" · ");
       const did = didWhat(s), ad = li.querySelector(".adds");
       did.forEach((d) => { const t = document.createElement("span"); t.className = "add"; t.textContent = `${d.k}${d.who ? "（" + (d.who === "ian" ? "Ian" : "Celine") + "）" : ""}：${d.t.length > 18 ? d.t.slice(0, 18) + "…" : d.t}`; ad.appendChild(t); });
