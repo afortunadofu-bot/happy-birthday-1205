@@ -207,8 +207,23 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 .film-again{display:block;margin:14px auto 0;background:none;border:1px solid #3a342c;color:var(--muted);border-radius:999px;padding:5px 14px;font:inherit;font-size:13px}
 .jump{position:fixed;z-index:51;right:14px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transition:opacity .4s}
 #jump{z-index:10;right:24px;bottom:calc(92px + env(safe-area-inset-bottom))}
-#topbar{position:fixed;z-index:12;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#171513eb;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #2c2822;transform:translateY(-110%);transition:transform .35s}
+#topbar{position:fixed;z-index:12;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 9px;background:#171513eb;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #2c2822;transform:translateY(-110%);transition:transform .35s}
 #topbar.on{transform:none}
+#topbar{background:linear-gradient(100deg,#2a2119f2 0%,#191614f0 45%,#221a1cf0 100%);overflow:hidden;box-shadow:0 6px 20px #0008}
+#topbar::before{content:"";position:absolute;left:-30px;top:-40px;width:140px;height:110px;background:radial-gradient(closest-side,#cbaa6b33,transparent);pointer-events:none}
+#topbar .tb-dog{animation:tbwig 4s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 2px 6px #0009)}
+@keyframes tbwig{0%,82%,100%{transform:rotate(0)}86%{transform:rotate(-12deg)}90%{transform:rotate(10deg)}94%{transform:rotate(-6deg)}}
+#topbar .tb-t em{display:block;overflow:hidden;text-overflow:clip;font-style:normal;font-family:"Cormorant Garamond",serif;font-size:9px;letter-spacing:.22em;color:#8c8476;white-space:nowrap}
+#topbar .tb-t b{font-size:17px}
+#topbar .tb-heart{font-style:normal;color:var(--pink);margin-right:3px;display:inline-block;animation:tbbeat 1.6s ease-in-out infinite}
+@keyframes tbbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.3)}30%{transform:scale(1)}45%{transform:scale(1.2)}}
+#topbar .tb-tabs sup{font-size:9px;margin-left:2px;color:var(--gold);vertical-align:super}
+#topbar .tb-tabs button.on sup{color:#8a6a33}
+#topbar .tb-film{border-color:#cbaa6b66;color:var(--gold)}
+#topbar .tb-prog{position:absolute;left:0;bottom:0;height:2px;width:0;background:linear-gradient(90deg,var(--gold),var(--pink));box-shadow:0 0 8px var(--gold)}
+#topbar .tb-spark{position:absolute;color:var(--gold);font-size:8px;opacity:0;animation:tbtw 3.2s ease-in-out infinite;pointer-events:none}
+#topbar .s1{left:44%;top:6px}#topbar .s2{left:31%;bottom:5px;animation-delay:1.1s}#topbar .s3{left:58%;top:10px;animation-delay:2.2s;font-size:6px}
+@keyframes tbtw{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.9;transform:scale(1)}}
 #topbar .tb-dog{width:34px;height:34px;object-fit:contain;flex:none}
 #topbar .tb-t{flex:1;min-width:0;line-height:1.15}
 #topbar .tb-t b{display:block;font-family:var(--serif);color:var(--cream);font-size:15px}
@@ -313,8 +328,8 @@ main.tab-wish #wishSec{display:block;animation:in .5s}
   <button class="skip" id="skip">跳過 ›</button>
 </section>
 
-<div id="topbar" aria-hidden="true"><img class="tb-dog" src="stickers/s13.png" alt=""><div class="tb-t"><b>Ian</b><small id="tbDays"></small></div>
-  <div class="tb-tabs"><button data-t="board" class="on">留言板</button><button data-t="wish">一起做的事</button></div><button class="tb-film" id="tbFilm" aria-label="看開場動畫">▶</button></div>
+<div id="topbar" aria-hidden="true"><img class="tb-dog" src="stickers/s13.png" alt=""><div class="tb-t"><em>HAPPY BIRTHDAY</em><b>Ian</b><small><i class="tb-heart">♥</i><span id="tbDays"></span></small></div>
+  <div class="tb-tabs"><button data-t="board" class="on">留言板<sup id="tbMsgN"></sup></button><button data-t="wish">一起做的事<sup id="tbWishN"></sup></button></div><button class="tb-film" id="tbFilm" aria-label="看開場動畫">▶</button><span class="tb-prog" id="tbProg"></span><span class="tb-spark s1">✦</span><span class="tb-spark s2">✧</span><span class="tb-spark s3">✦</span></div>
 <main id="board">
   <div class="head">
     <img class="dog" src="stickers/s13.png" alt="">
@@ -951,7 +966,7 @@ boardJump.id = "jump"; boardJump.classList.remove("on"); document.body.appendChi
 // 往下滑之後，最上面固定一條：小狗（連點 5 下開儀表板）、在一起第幾天、留言板／許願切換、重看動畫
 const topbar = $("topbar");
 const barCheck = () => topbar.classList.toggle("on", $("board").classList.contains("on") && $("board").querySelector(".tabs").getBoundingClientRect().bottom < 0);
-addEventListener("scroll", barCheck, { passive: true });
+addEventListener("scroll", () => { barCheck(); const h = document.documentElement.scrollHeight - innerHeight; $("tbProg").style.width = (h > 0 ? scrollY / h * 100 : 0) + "%"; }, { passive: true });
 // 生日之後：打開就先跳到「生日之後」
 function goAfter() {
   if (!LATER || REVERSED || $("board").classList.contains("tab-wish")) return;
@@ -989,6 +1004,7 @@ function render(snap) {
   const seen = new Set([...document.querySelectorAll(".note.in")].map(n => n.dataset.id));
   feed.innerHTML = ""; posts.innerHTML = ""; let i = 0;
   const all = []; snap.forEach((d) => { const m = d.data(); if (!filter || m.who === filter) all.push(d); });
+  $("tbMsgN").textContent = snap.size || "";
   const before = all.filter(d => atMs(d.data()) < BDAY_MS), after = all.filter(d => atMs(d.data()) >= BDAY_MS);
   const isCoupon = (d) => d.data().style === "coupon";
   // 生日前：一般卡片照時間排，兌換券統一放最後（在「生日快樂」上面）
@@ -1074,6 +1090,7 @@ function listenWishes() {
     const list = $("wishList"), todo = [], done = [];
     snap.forEach((d) => (d.data().done ? done : todo).push(d));
     done.sort((a, b) => (b.data().doneAt?.toDate() || 0) - (a.data().doneAt?.toDate() || 0));
+    $("tbWishN").textContent = todo.length || "";
     $("wishCount").textContent = done.length ? `做到 ${done.length} 件了，還有 ${todo.length} 件` : `還有 ${todo.length} 件想一起做`;
     list.innerHTML = "";
     const row = (d, k) => {
