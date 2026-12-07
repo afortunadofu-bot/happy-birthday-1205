@@ -100,14 +100,16 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats .chart .hit:hover{fill:#ffffff0d}
 #stats .tipbox{position:relative}
 #stats .tip{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s;background:#efe6d2;color:#26221e;font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 12px #000a;z-index:2}
-#stats .hours div{cursor:pointer}
+#stats .hours > div{cursor:pointer}
 #stats .hours em{font-style:normal;font-size:9px;color:#8c8476;height:12px;line-height:12px}
-#stats .hours div:hover b,#stats .hours div.act b{background:#a9c6ec}
-#stats .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:4px}
+#stats .hours > div:hover .stk,#stats .hours > div.act .stk{filter:brightness(1.25)}
+#stats .legend .dash{width:14px;height:0;border-top:2px dashed #f3ead8;border-radius:0;vertical-align:middle}
+#stats .legend{flex-wrap:wrap;row-gap:4px;display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:4px}
 #stats .legend i,#stats li i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 #stats .hours{display:flex;align-items:flex-end;gap:2px;height:110px}
-#stats .hours div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-#stats .hours b{width:100%;background:#7fa7d8;border-radius:2px 2px 0 0;min-height:1px}
+#stats .hours > div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+#stats .hours .stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:2px 2px 0 0;overflow:hidden;min-height:1px;background:#26221e}
+#stats .hours .stk b{display:block;width:100%;min-height:1px}
 #stats .hours span{font-size:10px;color:var(--muted);height:14px;line-height:14px}
 #stats .mb{margin-bottom:10px}
 #stats .mb-t{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:4px}
@@ -164,6 +166,10 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #jump{z-index:10}
 .jump.on{opacity:1;pointer-events:auto}
 .jump button{width:40px;height:40px;border-radius:50%;background:#1b1917d9;border:1px solid #3a342c;color:var(--cream);font-size:17px;box-shadow:0 4px 12px #0008}
+.cert{margin:0 0 34px;text-align:center}
+.cert img{width:100%;display:block;border-radius:4px;box-shadow:0 10px 28px #000a;transform:rotate(-1deg)}
+.cert figcaption{font-size:13px;color:var(--muted);margin-top:14px;letter-spacing:.1em}
+.cert figcaption a{color:var(--gold);text-decoration:none}
 .sec-h{text-align:center;margin:10px 0 30px}
 .sec-h h3{font-family:var(--serif);font-size:22px;color:var(--cream)}
 .sec-h div{font-family:"Cormorant Garamond",serif;letter-spacing:.3em;font-size:11px;color:var(--muted);margin-top:2px}
@@ -275,6 +281,8 @@ main.tab-wish #wishSec{display:block;animation:in .5s}
   <button class="replay" id="replay">倒帶，再看一次 ↺</button>
   <section id="postsSec">
     <div class="sec-h"><h3>生日之後</h3><div>AFTER 12.05</div></div>
+    <figure class="cert"><a href="cert.jpg" target="_blank" rel="noopener"><img src="cert.jpg" alt="Ian 的獎狀" loading="lazy"></a>
+      <figcaption>你的獎狀　<a href="cert.jpg" download="Ian_獎狀.jpg">下載 ↓</a></figcaption></figure>
     <div id="posts"></div>
   </section>
 </main>
@@ -556,36 +564,49 @@ function sessions(docs) {
   });
   return out.reverse();
 }
-function lineChart(ss) {
+// 每台裝置一個顏色（照次數多到少排，顏色固定）
+const DEV_PALETTE = ["#7fa7d8", "#ec9c94", "#cbaa6b", "#9fc79a", "#c49bd8", "#e0a46a", "#8fd3cf", "#efe6d2", "#d98aa8", "#a8a08f"];
+// cv = { col(k), name(k), order: [k...] }
+const stackTip = (byDev, cv) => cv.order.filter((k) => byDev[k]).map((k) => `${cv.name(k)} ${byDev[k]}`).join("、");
+function devLegend(ss, cv) {
+  const ks = cv.order.filter((k) => ss.some((s) => devKey(s) === k));
+  return `<div class="legend">${ks.map((k) => `<span><i style="background:${cv.col(k)}"></i>${esc(cv.name(k))}</span>`).join("")}</div>`;
+}
+function lineChart(ss, cv) {
   if (!ss.length) return "";
   const day = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const first = day(ss[ss.length - 1].ms), last = day(Date.now()), n = Math.round((last - first) / 864e5) + 1;
-  const daily = Array(n).fill(0), dsec = Array(n).fill(0);
-  ss.forEach((s) => { const i = Math.round((day(s.ms) - first) / 864e5); daily[i]++; dsec[i] += s.dur; });
+  const daily = Array(n).fill(0), dsec = Array(n).fill(0), byDev = [...Array(n)].map(() => ({}));
+  ss.forEach((s) => { const i = Math.round((day(s.ms) - first) / 864e5), k = devKey(s); daily[i]++; dsec[i] += s.dur; byDev[i][k] = (byDev[i][k] || 0) + 1; });
   let c = 0; const cum = daily.map((v) => (c += v));
   const W = 340, H = 180, L = 24, R = 14, B = 22, T = 18, mx = Math.max(...cum, 1);
   const x = (i) => n === 1 ? (L + W - R) / 2 : L + 8 + i * (W - L - R - 16) / (n - 1), y = (v) => T + (H - T - B) * (1 - v / mx);
   const slot = (W - L - R) / n, bw = Math.max(3, Math.min(18, slot * 0.6));
   const lab = (i) => { const d = new Date(first + i * 864e5); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const wk = (i) => "日一二三四五六"[new Date(first + i * 864e5).getDay()];
-  // 長條和折線用同一個刻度，數字才對得起來
-  const bars = daily.map((v, i) => v ? `<rect class="bar" x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${H - B - y(v)}" rx="2"/>` +
-    (n <= 21 ? `<text class="vl" x="${x(i)}" y="${y(v) - 4}" text-anchor="middle">${v}</text>` : "") : "").join("");
-  const hits = daily.map((v, i) => `<rect class="hit" x="${x(i) - slot / 2}" y="0" width="${slot}" height="${H - B}" data-tip="${lab(i)}（${wk(i)}）　當天 ${v} 次${dsec[i] ? " · " + dur(dsec[i]) : ""}　累積 ${cum[i]} 次"/>`).join("");
+  // 長條：同一天裡每台裝置疊起來；和折線同一個刻度
+  const bars = daily.map((v, i) => {
+    if (!v) return ""; let acc = 0;
+    return cv.order.filter((k) => byDev[i][k]).map((k) => { const y0 = y(acc), y1 = y(acc + byDev[i][k]); acc += byDev[i][k];
+      return `<rect x="${x(i) - bw / 2}" y="${y1}" width="${bw}" height="${y0 - y1}" fill="${cv.col(k)}"/>`; }).join("") +
+      (n <= 21 ? `<text class="vl" x="${x(i)}" y="${y(v) - 4}" text-anchor="middle">${v}</text>` : "");
+  }).join("");
+  const hits = daily.map((v, i) => `<rect class="hit" x="${x(i) - slot / 2}" y="0" width="${slot}" height="${H - B}" data-tip="${esc(`${lab(i)}（${wk(i)}）當天 ${v} 次${dsec[i] ? " · " + dur(dsec[i]) : ""}${v ? "（" + stackTip(byDev[i], cv) + "）" : ""}　累積 ${cum[i]} 次`)}"/>`).join("");
   const pts = cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const tk = n <= 8 ? [...Array(n).keys()] : [...new Set([0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1])];
   const ticks = tk.map((i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${lab(i)}</text>`).join("");
   return `<div class="tipbox"><svg viewBox="0 0 ${W} ${H}" class="chart"><g font-size="10" fill="#8c8476">${ticks}<text x="2" y="${T + 4}">${mx}</text><text x="2" y="${H - B}">0</text></g>
-    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#3a342c"/>${bars}
-    <polyline points="${pts}" fill="none" stroke="#cbaa6b" stroke-width="2.2" stroke-linejoin="round"/>
-    ${cum.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 3.5 : 2}" fill="#cbaa6b"/>`).join("")}
-    <text class="vl gold" x="${x(n - 1)}" y="${y(cum[n - 1]) - 7}" text-anchor="end">${cum[n - 1]}</text>${hits}</svg><div class="tip"></div></div>
-    <div class="legend"><span><i style="background:#cbaa6b"></i>累積次數</span><span><i style="background:#ec9c94"></i>每天次數</span><span>點一下長條看細節</span></div>`;
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#3a342c"/><g opacity=".85">${bars}</g>
+    <polyline points="${pts}" fill="none" stroke="#f3ead8" stroke-width="1.8" stroke-dasharray="4 3" stroke-linejoin="round"/>
+    <text class="vl gold" x="${x(n - 1)}" y="${y(cum[n - 1]) - 7}" text-anchor="end">累積 ${cum[n - 1]}</text>${hits}</svg><div class="tip"></div></div>
+    ${devLegend(ss, cv)}<div class="legend"><span><i class="dash"></i>累積次數（虛線）</span><span>點一下長條看細節</span></div>`;
 }
-function hourChart(ss) {
-  const hr = Array(24).fill(0); ss.forEach((s) => hr[new Date(s.ms).getHours()]++);
-  const m = Math.max(...hr, 1);
-  return `<div class="tipbox"><div class="hours">${hr.map((v, i) => `<div data-tip="${i}:00～${i}:59　${v} 次"><em>${v || ""}</em><b style="height:${v / m * 80}%"></b><span>${i % 3 ? "" : i}</span></div>`).join("")}</div><div class="tip"></div></div>`;
+function hourChart(ss, cv) {
+  const hr = [...Array(24)].map(() => ({})), tot = Array(24).fill(0);
+  ss.forEach((s) => { const h = new Date(s.ms).getHours(), k = devKey(s); hr[h][k] = (hr[h][k] || 0) + 1; tot[h]++; });
+  const m = Math.max(...tot, 1);
+  return `<div class="tipbox"><div class="hours">${tot.map((v, i) => `<div data-tip="${esc(`${i}:00～${i}:59　${v} 次${v ? "（" + stackTip(hr[i], cv) + "）" : ""}`)}"><em>${v || ""}</em><div class="stk" style="height:${v / m * 80}%">${
+    cv.order.filter((k) => hr[i][k]).map((k) => `<b style="flex:${hr[i][k]};background:${cv.col(k)}"></b>`).join("")}</div><span>${i % 3 ? "" : i}</span></div>`).join("")}</div><div class="tip"></div></div>${devLegend(ss, cv)}`;
 }
 // 圖表上點一下／滑過去：顯示那一格的數字
 function tipify(root) {
@@ -672,12 +693,15 @@ function showStats() {
   };
   function draw() {
     const isMe = (s) => !!meta[devKey(s)]?.me;
+    const order = Object.entries(all.reduce((o, s) => { const k = devKey(s); o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+    const byKey = {}; all.forEach((s) => byKey[devKey(s)] ||= s);
+    const cv = { order, col: (k) => DEV_PALETTE[Math.max(0, order.indexOf(k)) % DEV_PALETTE.length], name: (k) => meta[k]?.name || byKey[k]?.model || "?" };
     // 裝置按鈕
     const cnt = {}; all.forEach((s) => { const k = devKey(s); (cnt[k] ||= { s, n: 0 }).n++; });
     const dv = $("stDev"); dv.innerHTML = "";
     Object.entries(cnt).sort((a, b) => b[1].n - a[1].n).forEach(([k, v]) => {
       const b = document.createElement("button"); b.className = off.has(k) ? "" : "on";
-      b.innerHTML = `<i style="background:${BRAND_C[v.s.brand] || "#cbaa6b"}"></i><span></span> <em>${v.n}</em>`;
+      b.innerHTML = `<i style="background:${cv.col(k)}"></i><span></span> <em>${v.n}</em>`;
       b.querySelector("span").textContent = (meta[k]?.me ? "☆ " : "") + (meta[k]?.name || v.s.model);
       b.onclick = () => { off.has(k) ? off.delete(k) : off.add(k); saveOff(); draw(); };
       dv.appendChild(b);
@@ -695,8 +719,8 @@ function showStats() {
     const tot = ss.reduce((a, s) => a + s.dur, 0), withDur = ss.filter((s) => s.dur).length, days = new Set(ss.map((s) => dayLabel(s.ms))).size;
     box.querySelector(".sum").innerHTML = [["次數", ss.length], ["來看的天數", days], ["總停留", dur(tot)], ["平均一次", withDur ? dur(Math.round(tot / withDur)) : "—"]]
       .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
-    $("stLine").innerHTML = lineChart(ss) || '<p class="st-note">這段時間沒有資料</p>';
-    $("stHour").innerHTML = hourChart(ss);
+    $("stLine").innerHTML = lineChart(ss, cv) || '<p class="st-note">這段時間沒有資料</p>';
+    $("stHour").innerHTML = hourChart(ss, cv);
     tipify(box);
     // 測試紀錄
     const te = $("stTest");
@@ -719,7 +743,7 @@ function showStats() {
       const r = document.createElement("div"); r.className = "mb" + (v.hiddenMe ? " dim" : "");
       r.innerHTML = `<div class="mb-t"><span><b class="nm"></b><small></small></span>
         <span class="acts"><button class="pen" aria-label="取名字">✎</button><button class="star" aria-label="標成我的">${meta[k]?.me ? "★" : "☆"}</button><button class="bin" aria-label="刪掉這台的紀錄">🗑</button></span></div>
-        <div class="mb-bar"><b style="width:${v.n / mx * 100}%;background:${BRAND_C[v.s.brand] || "#cbaa6b"}"></b></div>
+        <div class="mb-bar"><b style="width:${v.n / mx * 100}%;background:${cv.col(k)}"></b></div>
         <div class="mb-n"></div>`;
       r.querySelector(".nm").textContent = (meta[k]?.me ? "我的・" : "") + label(v.s);
       r.querySelector("small").textContent = meta[k]?.name ? `${v.s.brand}・${v.s.model}` : v.s.detail || "";
@@ -741,7 +765,7 @@ function showStats() {
         list.appendChild(h); ul = document.createElement("ul"); list.appendChild(ul);
       }
       const li = document.createElement("li");
-      li.innerHTML = `<span class="t">${hm(s.ms)}</span><div class="who"><i style="background:${BRAND_C[s.brand] || "#cbaa6b"}"></i><span></span><small></small></div><span class="d">${s.durSet || s.dur ? dur(s.dur) : ""}</span><button class="x" aria-label="刪掉這筆">✕</button>`;
+      li.innerHTML = `<span class="t">${hm(s.ms)}</span><div class="who"><i style="background:${cv.col(devKey(s))}"></i><span></span><small></small></div><span class="d">${s.durSet || s.dur ? dur(s.dur) : ""}</span><button class="x" aria-label="刪掉這筆">✕</button>`;
       li.querySelector(".who span").textContent = label(s);
       li.querySelector("small").textContent = (meta[devKey(s)]?.name ? s.model + (s.detail ? " · " + s.detail : "") : s.detail || "") + (s.n > 1 ? `（合併 ${s.n} 筆）` : "");
       li.querySelector(".x").onclick = () => del(s.ids, `${dl} ${hm(s.ms)} 這一筆`);
