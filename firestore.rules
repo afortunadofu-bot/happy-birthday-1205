@@ -46,9 +46,10 @@ service cloud.firestore {
     // 儀表板幫裝置取的名字
     match /devnames/{id} {
       allow read: if true;
-      allow write: if request.resource.data.keys().hasOnly(["name", "me"])
+      allow write: if request.resource.data.keys().hasOnly(["name", "me", "grp"])
         && request.resource.data.name is string && request.resource.data.name.size() <= 30
-        && (!("me" in request.resource.data) || request.resource.data.me is bool);
+        && (!("me" in request.resource.data) || request.resource.data.me is bool)
+        && (!("grp" in request.resource.data) || request.resource.data.grp in ["ian", "celine", "other", "test"]);
     }
   }
 }

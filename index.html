@@ -80,7 +80,7 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 .end{text-align:center;margin-top:60px;font-family:var(--serif);font-size:22px;line-height:1.9;opacity:0;transition:opacity 2s}
 .end.in{opacity:1}
 .end small{display:block;font-family:var(--hand);font-size:13px;color:var(--muted);margin-top:22px}
-#stats{position:fixed;inset:0;z-index:50;background:#0d0c0b;color:var(--cream);overflow:auto;padding:22px 18px 90px;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
+#stats{position:fixed;inset:0;z-index:50;background:#0d0c0b;color:var(--cream);overflow-y:auto;overflow-x:hidden;padding:22px 18px 90px;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
 #stats .st-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 #stats h3{font-size:20px}
 #stats .st-x{background:none;border:0;color:var(--cream);font-size:32px;line-height:1;padding:0 4px}
@@ -99,7 +99,7 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats .chart .hit{fill:transparent;cursor:pointer}
 #stats .chart .hit:hover{fill:#ffffff0d}
 #stats .tipbox{position:relative}
-#stats .tip{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s;background:#efe6d2;color:#26221e;font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 12px #000a;z-index:2}
+#stats .tip{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s;background:#efe6d2;color:#26221e;font-size:12px;line-height:1.5;padding:6px 9px;border-radius:8px;max-width:230px;box-shadow:0 4px 12px #000a;z-index:2}
 #stats .hours > div{cursor:pointer}
 #stats .hours em{font-style:normal;font-size:9px;color:#8c8476;height:12px;line-height:12px}
 #stats .hours > div:hover .stk,#stats .hours > div.act .stk{filter:brightness(1.25)}
@@ -160,6 +160,15 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats #stList li .d{color:var(--muted);font-size:12px;white-space:nowrap}
 #stats #stList li .x{background:none;border:0;color:#6e675c;font-size:13px;padding:4px}
 #stats .st-del{display:block;margin:16px auto 4px;background:none;border:1px solid #6b3a35;color:#ec9c94;border-radius:999px;padding:6px 16px;font:inherit;font-size:13px}
+#stats .grp-row{align-items:center;margin-bottom:8px}
+#stats .grp-row.dim{opacity:.45}
+#stats .grp-l{font-size:12px;color:var(--gold);min-width:46px}
+#stats .acts select{background:#0f0e0d;border:1px solid #3a342c;color:var(--cream);border-radius:6px;font:inherit;font-size:12px;padding:2px 4px;margin-right:4px}
+#stats #stList .nm{display:flex;align-items:baseline;gap:0}
+#stats .adds{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#stats .add{font-size:11px;background:#2a2420;border:1px solid #4a3f33;color:#f2cf94;border-radius:6px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stats .st-more{display:block;margin:12px auto 0;background:none;border:1px solid #3a342c;color:var(--cream);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px}
+#stats *{min-width:0;max-width:100%}
 #stats .st-me{display:block;margin:16px auto 0;background:none;border:1px solid #3a342c;color:var(--muted);border-radius:999px;padding:7px 16px;font:inherit;font-size:13px}
 .film-again{display:block;margin:14px auto 0;background:none;border:1px solid #3a342c;color:var(--muted);border-radius:999px;padding:5px 14px;font:inherit;font-size:13px}
 .jump{position:fixed;z-index:51;left:14px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transition:opacity .4s}
@@ -636,6 +645,22 @@ const hm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padS
 async function deleteIds(ids) {
   for (let i = 0; i < ids.length; i += 400) { const b = writeBatch(db); ids.slice(i, i + 400).forEach((id) => b.delete(doc(db, "visits", id))); await b.commit(); }
 }
+// ----- 分組：每台裝置屬於一組，同一組用相近的顏色 -----
+const GROUPS = {
+  ian:    { name: "Ian",    pal: ["#e8b86b", "#d9984f", "#f2cf94", "#c98a3e"] },
+  celine: { name: "Celine", pal: ["#7fa7d8", "#a99be0", "#6cc3d5", "#9ab8ee"] },
+  other:  { name: "其他",   pal: ["#9fc79a", "#c9d98a", "#7fbf9f", "#b5d6b0"] },
+  test:   { name: "測試",   pal: ["#8c8476", "#a8a08f", "#6e675c", "#bcb4a4"] },
+};
+const GROUP_ORDER = ["ian", "celine", "other", "test"];
+const TEST_BEFORE = new Date("2026-12-07T00:00:00+08:00").getTime();   // 這天以前的電腦紀錄都算測試
+function defaultGroup(k, s) {
+  if (s.brand === "測試") return "test";
+  if (s.brand === "電腦" && (k.startsWith("m_") || s.ms < TEST_BEFORE)) return "test";
+  if (s.brand === "三星") return "celine";
+  if (s.brand === "蘋果") return "ian";
+  return "other";
+}
 function showStats() {
   const box = document.createElement("div"); box.id = "stats";
   box.innerHTML = `<div class="st-top"><h3>點閱紀錄</h3><button class="st-x" aria-label="關閉">×</button></div>
@@ -645,18 +670,18 @@ function showStats() {
       <h4>時間</h4>
       <div class="chips" id="stRange"><button data-r="1">今天</button><button data-r="7">7 天</button><button data-r="30">30 天</button><button data-r="0">全部</button></div>
       <div class="dates"><input type="date" id="stFrom"> <span>到</span> <input type="date" id="stTo"></div>
+      <h4>分組（可以複選）</h4>
+      <div class="chips" id="stGrp"></div>
       <h4>裝置（可以複選）</h4>
-      <div class="chips" id="stDev"></div>
-      <div class="chips mini"><button id="stAll">全選</button><button id="stPhone">只看手機</button><button id="stNone">全部取消</button></div>
-      <label class="st-chk"><input type="checkbox" id="stNoMe"> 不算我自己的裝置（☆ 標成「我的」的）</label>
+      <div id="stDev"></div>
+      <div class="chips mini"><button id="stAll">全選</button><button id="stNone">全部取消</button></div>
     </details>
+    <section><h4>每一次</h4><div id="stList"></div><button class="st-more" id="stMore"></button><button class="st-del" id="stDelAll"></button></section>
     <section><h4>時間曲線</h4><div id="stLine"></div></section>
     <section><h4>幾點在看</h4><div id="stHour"></div></section>
-    <section><h4>裝置</h4><p class="st-tip">✎ 取名字　☆ 標成我自己的（預設不算進去）　🗑 刪掉這台的所有紀錄</p><div id="stModel"></div></section>
-    <section><h4>每一次</h4><div id="stList"></div><button class="st-del" id="stDelAll"></button></section>
-    <section id="stTestSec"><h4>測試紀錄（不算進上面的統計）</h4><div id="stTest"></div></section>
+    <section><h4>裝置</h4><p class="st-tip">✎ 取名字　分組可以改　🗑 刪掉這台的所有紀錄</p><div id="stModel"></div></section>
     <section class="st-set"><h4>設定</h4><button class="st-me"></button>
-    <p class="st-note">3 分鐘內重開算同一次。停留時間只算畫面開著的時候。iPhone 和電腦不會告訴網頁確切型號，所以每台裝置有自己的代號，取個名字就分得出來；12/7 以前的舊紀錄沒有代號，只能照型號分。刪掉的紀錄救不回來。</p></section>`;
+    <p class="st-note">3 分鐘內重開算同一次。停留時間只算畫面開著的時候。「這次做了什麼」是看那段時間裡新增或修改的留言和願望。iPhone 和電腦不會告訴網頁確切型號，每台裝置有自己的代號，取個名字就分得出來；12/7 以前的舊紀錄沒有代號，只能照型號分。刪掉的紀錄救不回來。</p></section>`;
   document.body.appendChild(box); box.appendChild(jumpButtons(box));
   box.querySelector(".st-x").onclick = () => box.remove();
   const me = box.querySelector(".st-me"), meText = () => me.textContent = store.get("c-me") === "1" ? "這台裝置目前不記錄（點一下恢復記錄）" : "這台是我的，不要記錄";
@@ -664,9 +689,12 @@ function showStats() {
   if (DEMO) { box.querySelector(".sum").textContent = "預覽模式不記錄，接上 Firebase 後才會有資料。"; return; }
 
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  let all = [], tests = [], meta = {}, rangeName = "全部", off = new Set(JSON.parse(store.get("c-st-off") || "[]"));
-  const noMe = $("stNoMe"); noMe.checked = store.get("c-st-nome") !== "0";
-  noMe.onchange = () => { store.set("c-st-nome", noMe.checked ? "1" : "0"); draw(); };
+  const jget = (k, d) => { try { return JSON.parse(store.get(k) || "null") ?? d; } catch { return d; } };
+  let all = [], meta = {}, msgs = [], wishes = [], rangeName = "全部時間", showN = 30;
+  let off = new Set(jget("c-st-off2", [])), gOn = new Set(jget("c-st-grp", ["ian", "other"]));
+  const localGrp = jget("c-st-localgrp", {});
+  const grpOf = (k, s) => { if (meta[k]?.grp || localGrp[k]) return meta[k]?.grp || localGrp[k]; const d = defaultGroup(k, s); return d === "test" ? d : meta[k]?.me ? "celine" : d; };
+  const saveF = () => { store.set("c-st-off2", JSON.stringify([...off])); store.set("c-st-grp", JSON.stringify([...gOn])); };
   const setRange = (days) => {
     $("stTo").value = iso(new Date());
     $("stFrom").value = days ? iso(new Date(Date.now() - (days - 1) * 864e5)) : "";
@@ -676,111 +704,129 @@ function showStats() {
   };
   box.querySelectorAll("#stRange button").forEach((b) => b.onclick = () => setRange(+b.dataset.r));
   [$("stFrom"), $("stTo")].forEach((i) => i.onchange = () => { box.querySelectorAll("#stRange button").forEach((b) => b.classList.remove("on")); rangeName = `${$("stFrom").value || "最早"} ～ ${$("stTo").value || "今天"}`; draw(); });
-  const saveOff = () => store.set("c-st-off", JSON.stringify([...off]));
-  const keysAll = () => [...new Set(all.map(devKey))];
-  $("stAll").onclick = () => { off.clear(); saveOff(); draw(); };
-  $("stNone").onclick = () => { off = new Set(keysAll()); saveOff(); draw(); };
-  $("stPhone").onclick = () => { off = new Set(all.filter((s) => s.brand === "電腦").map(devKey)); saveOff(); draw(); };
+  $("stAll").onclick = () => { off.clear(); gOn = new Set(GROUP_ORDER); saveF(); draw(); };
+  $("stNone").onclick = () => { gOn.clear(); saveF(); draw(); };
+  $("stMore").onclick = () => { showN += 50; draw(); };
   const label = (s) => meta[devKey(s)]?.name || `${s.brand}・${s.model}`;
   const saveMeta = async (k, patch) => {
-    try { await setDoc(doc(db, "devnames", k), { name: meta[k]?.name || "", me: !!meta[k]?.me, ...patch }); }
-    catch { alert("存不了，檢查一下 Firebase 規則有沒有更新。"); }
+    const next = { name: meta[k]?.name || "", ...(meta[k]?.grp ? { grp: meta[k].grp } : {}), ...patch };
+    meta[k] = next; draw();
+    try { await setDoc(doc(db, "devnames", k), next); }
+    catch {   // 規則還沒更新時：分組先存在這支手機上
+      if (patch.grp) { localGrp[k] = patch.grp; store.set("c-st-localgrp", JSON.stringify(localGrp)); draw(); }
+      else alert("存不了，檢查一下 Firebase 規則有沒有更新。");
+    }
   };
   const del = async (ids, what) => {
     if (!confirm(`確定要刪掉${what}嗎？`)) return;
     if (!confirm(`再確認一次：${what}刪掉之後就救不回來了。\n真的要刪嗎？`)) return;
     try { await deleteIds(ids); } catch { alert("刪不掉，檢查一下 Firebase 規則有沒有更新。"); }
   };
+  // 這次點閱期間新增／修改了什麼
+  const tms = (t) => t ? t.toDate().getTime() : 0;
+  function didWhat(s) {
+    const a = s.ms - 5e3, b = (s.end || s.ms) + Math.max(s.dur, 60) * 1e3 + SAME_VISIT_MS, inW = (t) => t >= a && t <= b, out = [];
+    msgs.forEach((m) => { if (inW(tms(m.at))) out.push({ k: m.style === "coupon" ? "兌換券" : "留言", who: m.who, t: m.text });
+      else if (inW(tms(m.editedAt))) out.push({ k: "改了留言", who: m.who, t: m.text }); });
+    wishes.forEach((w) => { if (inW(tms(w.at))) out.push({ k: "願望", who: w.who, t: w.text });
+      if (w.done && inW(tms(w.doneAt))) out.push({ k: "打勾", who: "", t: w.text }); });
+    return out;
+  }
   function draw() {
-    const isMe = (s) => !!meta[devKey(s)]?.me;
-    const order = Object.entries(all.reduce((o, s) => { const k = devKey(s); o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).map((e) => e[0]);
-    const byKey = {}; all.forEach((s) => byKey[devKey(s)] ||= s);
-    const cv = { order, col: (k) => DEV_PALETTE[Math.max(0, order.indexOf(k)) % DEV_PALETTE.length], name: (k) => meta[k]?.name || byKey[k]?.model || "?" };
-    // 裝置按鈕
-    const cnt = {}; all.forEach((s) => { const k = devKey(s); (cnt[k] ||= { s, n: 0 }).n++; });
-    const dv = $("stDev"); dv.innerHTML = "";
-    Object.entries(cnt).sort((a, b) => b[1].n - a[1].n).forEach(([k, v]) => {
-      const b = document.createElement("button"); b.className = off.has(k) ? "" : "on";
-      b.innerHTML = `<i style="background:${cv.col(k)}"></i><span></span> <em>${v.n}</em>`;
-      b.querySelector("span").textContent = (meta[k]?.me ? "☆ " : "") + (meta[k]?.name || v.s.model);
-      b.onclick = () => { off.has(k) ? off.delete(k) : off.add(k); saveOff(); draw(); };
-      dv.appendChild(b);
+    // 裝置清單與分組
+    const devs = {}; all.forEach((s) => { const k = devKey(s); (devs[k] ||= { s, n: 0 }).n++; });
+    const grpKeys = {}; GROUP_ORDER.forEach((g) => grpKeys[g] = []);
+    Object.entries(devs).sort((a, b) => b[1].n - a[1].n).forEach(([k, v]) => grpKeys[grpOf(k, v.s)].push(k));
+    const colOf = {}; GROUP_ORDER.forEach((g) => grpKeys[g].forEach((k, i) => colOf[k] = GROUPS[g].pal[i % GROUPS[g].pal.length]));
+    const order = GROUP_ORDER.flatMap((g) => grpKeys[g]);
+    const cv = { order, col: (k) => colOf[k] || "#cbaa6b", name: (k) => meta[k]?.name || devs[k]?.s.model || "?" };
+    // 分組按鈕
+    const gEl = $("stGrp"); gEl.innerHTML = "";
+    GROUP_ORDER.forEach((g) => {
+      const n = grpKeys[g].reduce((a, k) => a + devs[k].n, 0), b = document.createElement("button");
+      b.className = gOn.has(g) ? "on" : ""; b.innerHTML = `<i style="background:${GROUPS[g].pal[0]}"></i>${GROUPS[g].name} <em>${n}</em>`;
+      b.onclick = () => { gOn.has(g) ? gOn.delete(g) : gOn.add(g); saveF(); draw(); }; gEl.appendChild(b);
     });
+    // 裝置按鈕（照分組排）
+    const dv = $("stDev"); dv.innerHTML = "";
+    GROUP_ORDER.forEach((g) => { if (!grpKeys[g].length) return;
+      const row = document.createElement("div"); row.className = "chips grp-row" + (gOn.has(g) ? "" : " dim");
+      row.innerHTML = `<span class="grp-l">${GROUPS[g].name}</span>`;
+      grpKeys[g].forEach((k) => { const b = document.createElement("button"); b.className = off.has(k) ? "" : "on";
+        b.innerHTML = `<i style="background:${cv.col(k)}"></i><span></span> <em>${devs[k].n}</em>`; b.querySelector("span").textContent = cv.name(k);
+        b.onclick = () => { off.has(k) ? off.delete(k) : off.add(k); saveF(); draw(); }; row.appendChild(b); });
+      dv.appendChild(row); });
+
     const from = $("stFrom").value ? new Date($("stFrom").value + "T00:00").getTime() : 0;
     const to = $("stTo").value ? new Date($("stTo").value + "T23:59:59").getTime() : Infinity;
-    const ss = all.filter((s) => !off.has(devKey(s)) && !(noMe.checked && isMe(s)) && s.ms >= from && s.ms <= to);
-    const nDev = new Set(ss.map(devKey)).size;
-    $("stFilterSum").textContent = `篩選：${rangeName} · ${nDev} 台裝置${noMe.checked ? " · 不含我的" : ""}`;
+    const ss = all.filter((s) => { const k = devKey(s); return gOn.has(grpOf(k, s)) && !off.has(k) && s.ms >= from && s.ms <= to; });
+    $("stFilterSum").textContent = `篩選：${rangeName} · ${GROUP_ORDER.filter((g) => gOn.has(g)).map((g) => GROUPS[g].name).join("、") || "沒有選分組"}`;
 
-    // 最上面：最近一次
+    // 最近一次
     const last = ss[0];
     $("stHero").innerHTML = last ? `<small>最近一次來看</small><b></b><span></span>` : `<small>這段時間</small><b>還沒有人來看</b>`;
-    if (last) { $("stHero").querySelector("b").textContent = `${ago(last.ms)}（${dayLabel(last.ms)} ${hm(last.ms)}）`; $("stHero").querySelector("span").textContent = `${label(last)}${last.dur ? " · 停留 " + dur(last.dur) : ""}`; }
+    if (last) { $("stHero").querySelector("b").textContent = `${ago(last.ms)}（${dayLabel(last.ms)} ${hm(last.ms)}）`;
+      $("stHero").querySelector("span").textContent = `${label(last)}${last.dur ? " · 停留 " + dur(last.dur) : ""}`; }
     const tot = ss.reduce((a, s) => a + s.dur, 0), withDur = ss.filter((s) => s.dur).length, days = new Set(ss.map((s) => dayLabel(s.ms))).size;
     box.querySelector(".sum").innerHTML = [["次數", ss.length], ["來看的天數", days], ["總停留", dur(tot)], ["平均一次", withDur ? dur(Math.round(tot / withDur)) : "—"]]
       .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
-    $("stLine").innerHTML = lineChart(ss, cv) || '<p class="st-note">這段時間沒有資料</p>';
-    $("stHour").innerHTML = hourChart(ss, cv);
-    tipify(box);
-    // 測試紀錄
-    const te = $("stTest");
-    te.innerHTML = tests.length ? `<p class="st-tip">共 ${tests.length} 次（${tests.reduce((a, s) => a + s.ids.length, 0)} 筆）</p><ul></ul><button class="st-del">刪掉全部測試紀錄</button>` : '<p class="st-note">沒有測試紀錄。在網址後面加 ?test 打開的會記在這裡。</p>';
-    if (tests.length) {
-      const tu = te.querySelector("ul");
-      tests.forEach((s) => { const li = document.createElement("li"); li.innerHTML = `<span class="t"></span><div class="who"><span></span></div><button class="x" aria-label="刪掉這筆">✕</button>`;
-        li.querySelector(".t").textContent = dayLabel(s.ms) + " " + hm(s.ms); li.querySelector(".who span").textContent = s.model + (s.detail ? " · " + s.detail : "");
-        li.querySelector(".x").onclick = () => del(s.ids, `測試紀錄 ${dayLabel(s.ms)} ${hm(s.ms)}`); tu.appendChild(li); });
-      te.querySelector(".st-del").onclick = () => del(tests.flatMap((s) => s.ids), `全部 ${tests.length} 次測試紀錄`);
-    }
 
-    // 裝置
-    const g = {}; ss.forEach((s) => { const k = devKey(s); (g[k] ||= { s, n: 0, dur: 0, last: 0 }); g[k].n++; g[k].dur += s.dur; g[k].last = Math.max(g[k].last, s.ms); });
-    // 被「不算我的」排除的裝置也要列出來，才能取消 ☆
-    all.forEach((s) => { const k = devKey(s); if (!g[k] && isMe(s) && noMe.checked) g[k] = { s, n: 0, dur: 0, last: 0, hiddenMe: true }; });
-    const rows = Object.entries(g).sort((a, b) => b[1].n - a[1].n), mx = Math.max(...rows.map((r) => r[1].n), 1);
-    const mEl = $("stModel"); mEl.innerHTML = rows.length ? "" : '<p class="st-note">沒有資料</p>';
-    rows.forEach(([k, v]) => {
-      const r = document.createElement("div"); r.className = "mb" + (v.hiddenMe ? " dim" : "");
-      r.innerHTML = `<div class="mb-t"><span><b class="nm"></b><small></small></span>
-        <span class="acts"><button class="pen" aria-label="取名字">✎</button><button class="star" aria-label="標成我的">${meta[k]?.me ? "★" : "☆"}</button><button class="bin" aria-label="刪掉這台的紀錄">🗑</button></span></div>
-        <div class="mb-bar"><b style="width:${v.n / mx * 100}%;background:${cv.col(k)}"></b></div>
-        <div class="mb-n"></div>`;
-      r.querySelector(".nm").textContent = (meta[k]?.me ? "我的・" : "") + label(v.s);
-      r.querySelector("small").textContent = meta[k]?.name ? `${v.s.brand}・${v.s.model}` : v.s.detail || "";
-      r.querySelector(".mb-n").textContent = v.hiddenMe ? "標成我的，不算進統計" : `${v.n} 次 · 共 ${dur(v.dur)} · 最近 ${ago(v.last)}`;
-      r.querySelector(".pen").onclick = () => { const n = prompt("幫這台裝置取個名字（例如「Ian 的 iPhone」，留空就是刪掉名字）", meta[k]?.name || ""); if (n !== null) saveMeta(k, { name: n.trim().slice(0, 30) }); };
-      r.querySelector(".star").onclick = () => saveMeta(k, { me: !meta[k]?.me });
-      r.querySelector(".bin").onclick = () => { const ids = all.filter((s) => devKey(s) === k).flatMap((s) => s.ids); del(ids, `「${label(v.s)}」的全部 ${ids.length} 筆紀錄`); };
-      mEl.appendChild(r);
-    });
-
-    // 每一次：照日期分組
+    // 每一次（照日期分組，先顯示最近 30 次）
     const list = $("stList"); list.innerHTML = ss.length ? "" : '<p class="st-note">沒有資料</p>';
     let curDay = null, ul = null;
-    ss.forEach((s) => {
+    ss.slice(0, showN).forEach((s) => {
       const dl = dayLabel(s.ms);
       if (dl !== curDay) {
         curDay = dl; const sameDay = ss.filter((x) => dayLabel(x.ms) === dl), dsum = sameDay.reduce((a, x) => a + x.dur, 0);
         const h = document.createElement("div"); h.className = "day-h"; h.textContent = `${dl}　${sameDay.length} 次${dsum ? " · " + dur(dsum) : ""}`;
         list.appendChild(h); ul = document.createElement("ul"); list.appendChild(ul);
       }
-      const li = document.createElement("li");
-      li.innerHTML = `<span class="t">${hm(s.ms)}</span><div class="who"><i style="background:${cv.col(devKey(s))}"></i><span></span><small></small></div><span class="d">${s.durSet || s.dur ? dur(s.dur) : ""}</span><button class="x" aria-label="刪掉這筆">✕</button>`;
-      li.querySelector(".who span").textContent = label(s);
-      li.querySelector("small").textContent = (meta[devKey(s)]?.name ? s.model + (s.detail ? " · " + s.detail : "") : s.detail || "") + (s.n > 1 ? `（合併 ${s.n} 筆）` : "");
+      const k = devKey(s), li = document.createElement("li");
+      li.innerHTML = `<span class="t">${hm(s.ms)}</span><div class="who"><div class="nm"><i style="background:${cv.col(k)}"></i><span></span></div><small></small><div class="adds"></div></div><span class="d">${s.durSet || s.dur ? dur(s.dur) : ""}</span><button class="x" aria-label="刪掉這筆">✕</button>`;
+      li.querySelector(".nm span").textContent = label(s);
+      li.querySelector("small").textContent = [GROUPS[grpOf(k, s)].name, meta[k]?.name ? s.model : "", s.detail || "", s.n > 1 ? `合併 ${s.n} 筆` : ""].filter(Boolean).join(" · ");
+      const did = didWhat(s), ad = li.querySelector(".adds");
+      did.forEach((d) => { const t = document.createElement("span"); t.className = "add"; t.textContent = `${d.k}${d.who ? "（" + (d.who === "ian" ? "Ian" : "Celine") + "）" : ""}：${d.t.length > 18 ? d.t.slice(0, 18) + "…" : d.t}`; ad.appendChild(t); });
       li.querySelector(".x").onclick = () => del(s.ids, `${dl} ${hm(s.ms)} 這一筆`);
       ul.appendChild(li);
     });
+    $("stMore").style.display = ss.length > showN ? "" : "none"; $("stMore").textContent = `再顯示 ${Math.min(50, ss.length - showN)} 次（還有 ${ss.length - showN} 次）`;
     const ids = ss.flatMap((s) => s.ids), da = $("stDelAll");
     da.style.display = ss.length ? "" : "none"; da.textContent = `刪掉目前篩選出來的 ${ss.length} 次紀錄`;
     da.onclick = () => del(ids, `目前篩選出來的 ${ss.length} 次紀錄（共 ${ids.length} 筆）`);
+
+    // 圖
+    $("stLine").innerHTML = lineChart(ss, cv) || '<p class="st-note">這段時間沒有資料</p>';
+    $("stHour").innerHTML = hourChart(ss, cv);
+    tipify(box);
+
+    // 裝置（全部列出，照分組）
+    const g = {}; all.forEach((s) => { const k = devKey(s); (g[k] ||= { s, n: 0, dur: 0, last: 0 }); if (s.ms >= from && s.ms <= to) { g[k].n++; g[k].dur += s.dur; } g[k].last = Math.max(g[k].last, s.ms); });
+    const mx = Math.max(...Object.values(g).map((v) => v.n), 1), mEl = $("stModel"); mEl.innerHTML = order.length ? "" : '<p class="st-note">沒有資料</p>';
+    order.forEach((k) => { const v = g[k], gr = grpOf(k, v.s);
+      const r = document.createElement("div"); r.className = "mb" + (gOn.has(gr) && !off.has(k) ? "" : " dim");
+      r.innerHTML = `<div class="mb-t"><span><b class="nm"></b><small></small></span>
+        <span class="acts"><select aria-label="分組">${GROUP_ORDER.map((x) => `<option value="${x}"${x === gr ? " selected" : ""}>${GROUPS[x].name}</option>`).join("")}</select><button class="pen" aria-label="取名字">✎</button><button class="bin" aria-label="刪掉這台的紀錄">🗑</button></span></div>
+        <div class="mb-bar"><b style="width:${v.n / mx * 100}%;background:${cv.col(k)}"></b></div><div class="mb-n"></div>`;
+      r.querySelector(".nm").textContent = label(v.s);
+      r.querySelector("small").textContent = meta[k]?.name ? `${v.s.brand}・${v.s.model}` : v.s.detail || "";
+      r.querySelector(".mb-n").textContent = `${v.n} 次 · 共 ${dur(v.dur)} · 最近 ${ago(v.last)}`;
+      r.querySelector("select").onchange = (e) => saveMeta(k, { grp: e.target.value });
+      r.querySelector(".pen").onclick = () => { const n = prompt("幫這台裝置取個名字（例如「Ian 的 iPhone」，留空就是刪掉名字）", meta[k]?.name || ""); if (n !== null) saveMeta(k, { name: n.trim().slice(0, 30) }); };
+      r.querySelector(".bin").onclick = () => { const ids = all.filter((s) => devKey(s) === k).flatMap((s) => s.ids); del(ids, `「${label(v.s)}」的全部 ${ids.length} 筆紀錄`); };
+      mEl.appendChild(r); });
   }
   const r0 = store.get("c-st-range"); setRange(r0 === null ? 0 : +r0);
   onSnapshot(query(collection(db, "visits"), orderBy("at", "desc"), limit(3000)), (snap) => {
-    const docs = []; snap.forEach((d) => docs.push(d)); const ss0 = sessions(docs);
-    all = ss0.filter((s) => s.brand !== "測試"); tests = ss0.filter((s) => s.brand === "測試"); draw();
+    const docs = []; snap.forEach((d) => docs.push(d)); all = sessions(docs); draw();
   }, () => { box.querySelector(".sum").textContent = "讀不到資料，檢查一下 Firebase 規則。"; });
   onSnapshot(collection(db, "devnames"), (snap) => { meta = {}; snap.forEach((d) => { meta[d.id] = d.data(); }); draw(); }, () => {});
+  // 留言和願望（用這支手機記住的密碼去讀）
+  const code = store.get("board-code");
+  if (code) {
+    onSnapshot(collection(db, "boards", code, "messages"), (snap) => { msgs = []; snap.forEach((d) => msgs.push(d.data())); draw(); }, () => {});
+    onSnapshot(collection(db, "boards", code, "wishes"), (snap) => { wishes = []; snap.forEach((d) => wishes.push(d.data())); draw(); }, () => {});
+  }
 }
 if (location.hash === STATS_KEY) setTimeout(showStats); else trackViews();
 // 留言板最上面那隻小狗連點 5 下（2 秒內）也能叫出點閱紀錄
