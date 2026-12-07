@@ -459,7 +459,7 @@ async function flushVisit() {
 // 測試用的網址（自己電腦上的預覽）不記錄
 const IS_TEST = DEMO || !/github\.io$/.test(location.hostname);
 // 已知的測試紀錄，儀表板不算
-const TEST_IDS = new Set(["fxHVw15S2xWGxCod6jfe"]);
+const TEST_IDS = new Set(["fxHVw15S2xWGxCod6jfe", "ztest1796614198"]);
 // 每台裝置（每個瀏覽器）一個代號，用來分辨「哪一台」
 const devId = () => { let d = store.get("c-dev"); if (!d) { d = Math.random().toString(36).slice(2, 10); store.set("c-dev", d); } return d; };
 async function trackViews() {
