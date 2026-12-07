@@ -92,10 +92,20 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats .sum{display:flex;gap:8px}
 #stats .sum div{flex:1;border:1px solid #3a342c;border-radius:10px;padding:12px 6px;text-align:center;font-size:12px;color:var(--muted)}
 #stats .sum b{display:block;font-size:20px;color:var(--gold);margin-bottom:2px;font-weight:700}
-#stats .chart{width:100%;display:block}
+#stats .chart{width:100%;display:block;overflow:visible}
+#stats .chart .bar{fill:#ec9c94;opacity:.6}
+#stats .chart .vl{font-size:10px;fill:#d9cbb3}
+#stats .chart .vl.gold{fill:#cbaa6b;font-weight:700}
+#stats .chart .hit{fill:transparent;cursor:pointer}
+#stats .chart .hit:hover{fill:#ffffff0d}
+#stats .tipbox{position:relative}
+#stats .tip{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s;background:#efe6d2;color:#26221e;font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 12px #000a;z-index:2}
+#stats .hours div{cursor:pointer}
+#stats .hours em{font-style:normal;font-size:9px;color:#8c8476;height:12px;line-height:12px}
+#stats .hours div:hover b,#stats .hours div.act b{background:#a9c6ec}
 #stats .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:4px}
 #stats .legend i,#stats li i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-#stats .hours{display:flex;align-items:flex-end;gap:2px;height:90px}
+#stats .hours{display:flex;align-items:flex-end;gap:2px;height:110px}
 #stats .hours div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 #stats .hours b{width:100%;background:#7fa7d8;border-radius:2px 2px 0 0;min-height:1px}
 #stats .hours span{font-size:10px;color:var(--muted);height:14px;line-height:14px}
@@ -483,17 +493,17 @@ async function flushVisit() {
   try { await updateDoc(doc(db, "visits", visit.id), { dur: Math.min(visit.dur, 86399) }); } catch {}
 }
 // 測試用的網址（自己電腦上的預覽）不記錄
-const IS_TEST = DEMO || !/github\.io$/.test(location.hostname);
+const IS_TEST = !/github\.io$/.test(location.hostname) || /[?&]test/.test(location.search);   // 自己電腦預覽或網址加 ?test：記成「測試」
 // 已知的測試紀錄，儀表板不算
-const TEST_IDS = new Set(["fxHVw15S2xWGxCod6jfe", "ztest1796614198"]);
+const TEST_IDS = new Set(["fxHVw15S2xWGxCod6jfe"]);   // 早期在自己電腦測試時記到的
 // 每台裝置（每個瀏覽器）一個代號，用來分辨「哪一台」
 const devId = () => { let d = store.get("c-dev"); if (!d) { d = Math.random().toString(36).slice(2, 10); store.set("c-dev", d); } return d; };
 async function trackViews() {
-  if (IS_TEST || location.hash === STATS_KEY || store.get("c-me") === "1") return;
+  if (DEMO || location.hash === STATS_KEY || store.get("c-me") === "1") return;
   const last = lastVisit();
   if (last && last.id && Date.now() - last.t < SAME_VISIT_MS) visit = { id: last.id, dur: last.dur || 0, legacy: last.legacy };
   else {
-    const d = await detectDevice();
+    const d = await detectDevice(); if (IS_TEST) d.brand = "測試";
     try { visit = { id: (await addDoc(collection(db, "visits"), { ...d, dev: devId(), at: serverTimestamp(), dur: 0 })).id, dur: 0 }; }
     catch {   // 舊規則還沒更新時：照舊只記型號
       try { visit = { id: (await addDoc(collection(db, "visits"), { brand: d.brand, model: d.model, at: serverTimestamp() })).id, dur: 0, legacy: true }; } catch { return; }
@@ -537,7 +547,7 @@ function sessions(docs) {
     const m = /^SM-([A-Z]\d{3})/.exec(v.model || ""); if (m && SAMSUNG[m[1]]) v.model = `${SAMSUNG[m[1]]}（${v.model}）`;
     return v;
   };
-  const rows = docs.filter((d) => !TEST_IDS.has(d.id)).map((d) => { const v = norm({ ...d.data() }); return { ...v, id: d.id, ms: v.at ? v.at.toDate().getTime() : Date.now(), dur: v.dur || 0 }; }).sort((a, b) => a.ms - b.ms);
+  const rows = docs.map((d) => { const v = norm({ ...d.data() }); if (TEST_IDS.has(d.id) || v.model === "TEST") v.brand = "測試"; return { ...v, id: d.id, ms: v.at ? v.at.toDate().getTime() : Date.now(), dur: v.dur || 0 }; }).sort((a, b) => a.ms - b.ms);
   const out = [], lastBy = {};
   rows.forEach((r) => {
     const k = r.dev || r.brand + "|" + r.model, p = lastBy[k];
@@ -550,25 +560,50 @@ function lineChart(ss) {
   if (!ss.length) return "";
   const day = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const first = day(ss[ss.length - 1].ms), last = day(Date.now()), n = Math.round((last - first) / 864e5) + 1;
-  const daily = Array(n).fill(0); ss.forEach((s) => daily[Math.round((day(s.ms) - first) / 864e5)]++);
+  const daily = Array(n).fill(0), dsec = Array(n).fill(0);
+  ss.forEach((s) => { const i = Math.round((day(s.ms) - first) / 864e5); daily[i]++; dsec[i] += s.dur; });
   let c = 0; const cum = daily.map((v) => (c += v));
-  const W = 340, H = 170, L = 26, B = 22, T = 10, mx = Math.max(...cum, 1), dm = Math.max(...daily, 1);
-  const x = (i) => L + (n === 1 ? (W - L) / 2 : i * (W - L - 6) / (n - 1)), y = (v, m) => T + (H - T - B) * (1 - v / m);
-  const bw = Math.max(2, Math.min(14, (W - L) / n * 0.6));
-  const bars = daily.map((v, i) => v ? `<rect x="${x(i) - bw / 2}" y="${y(v, dm) }" width="${bw}" height="${H - B - y(v, dm)}" fill="#ec9c94" opacity=".55" rx="1.5"/>` : "").join("");
-  const pts = cum.map((v, i) => `${x(i).toFixed(1)},${y(v, mx).toFixed(1)}`).join(" ");
+  const W = 340, H = 180, L = 24, R = 14, B = 22, T = 18, mx = Math.max(...cum, 1);
+  const x = (i) => n === 1 ? (L + W - R) / 2 : L + 8 + i * (W - L - R - 16) / (n - 1), y = (v) => T + (H - T - B) * (1 - v / mx);
+  const slot = (W - L - R) / n, bw = Math.max(3, Math.min(18, slot * 0.6));
   const lab = (i) => { const d = new Date(first + i * 864e5); return `${d.getMonth() + 1}/${d.getDate()}`; };
-  const ticks = [...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === n - 1 && n > 1 ? "end" : i === 0 && n > 1 ? "start" : "middle"}">${lab(i)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart"><g font-size="10" fill="#8c8476">${ticks}<text x="2" y="${T + 8}">${mx}</text><text x="2" y="${H - B}">0</text></g>
-    <line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="#3a342c"/>${bars}
+  const wk = (i) => "日一二三四五六"[new Date(first + i * 864e5).getDay()];
+  // 長條和折線用同一個刻度，數字才對得起來
+  const bars = daily.map((v, i) => v ? `<rect class="bar" x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${H - B - y(v)}" rx="2"/>` +
+    (n <= 21 ? `<text class="vl" x="${x(i)}" y="${y(v) - 4}" text-anchor="middle">${v}</text>` : "") : "").join("");
+  const hits = daily.map((v, i) => `<rect class="hit" x="${x(i) - slot / 2}" y="0" width="${slot}" height="${H - B}" data-tip="${lab(i)}（${wk(i)}）　當天 ${v} 次${dsec[i] ? " · " + dur(dsec[i]) : ""}　累積 ${cum[i]} 次"/>`).join("");
+  const pts = cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const tk = n <= 8 ? [...Array(n).keys()] : [...new Set([0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1])];
+  const ticks = tk.map((i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${lab(i)}</text>`).join("");
+  return `<div class="tipbox"><svg viewBox="0 0 ${W} ${H}" class="chart"><g font-size="10" fill="#8c8476">${ticks}<text x="2" y="${T + 4}">${mx}</text><text x="2" y="${H - B}">0</text></g>
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#3a342c"/>${bars}
     <polyline points="${pts}" fill="none" stroke="#cbaa6b" stroke-width="2.2" stroke-linejoin="round"/>
-    <circle cx="${x(n - 1)}" cy="${y(cum[n - 1], mx)}" r="3.5" fill="#cbaa6b"/></svg>
-    <div class="legend"><span><i style="background:#cbaa6b"></i>累積次數</span><span><i style="background:#ec9c94"></i>每天次數</span></div>`;
+    ${cum.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 3.5 : 2}" fill="#cbaa6b"/>`).join("")}
+    <text class="vl gold" x="${x(n - 1)}" y="${y(cum[n - 1]) - 7}" text-anchor="end">${cum[n - 1]}</text>${hits}</svg><div class="tip"></div></div>
+    <div class="legend"><span><i style="background:#cbaa6b"></i>累積次數</span><span><i style="background:#ec9c94"></i>每天次數</span><span>點一下長條看細節</span></div>`;
 }
 function hourChart(ss) {
   const hr = Array(24).fill(0); ss.forEach((s) => hr[new Date(s.ms).getHours()]++);
   const m = Math.max(...hr, 1);
-  return `<div class="hours">${hr.map((v, i) => `<div title="${i} 點：${v} 次"><b style="height:${v / m * 100}%"></b><span>${i % 6 ? "" : i}</span></div>`).join("")}</div>`;
+  return `<div class="tipbox"><div class="hours">${hr.map((v, i) => `<div data-tip="${i}:00～${i}:59　${v} 次"><em>${v || ""}</em><b style="height:${v / m * 80}%"></b><span>${i % 3 ? "" : i}</span></div>`).join("")}</div><div class="tip"></div></div>`;
+}
+// 圖表上點一下／滑過去：顯示那一格的數字
+function tipify(root) {
+  root.querySelectorAll(".tipbox").forEach((box) => {
+    const tip = box.querySelector(".tip");
+    const show = (e) => {
+      const t = e.target.closest("[data-tip]");
+      box.querySelectorAll(".act").forEach((x) => x.classList.remove("act"));
+      if (!t) { tip.style.opacity = 0; return; }
+      if (!t.classList.contains("hit")) t.classList.add("act");
+      tip.textContent = t.dataset.tip; tip.style.opacity = 1;
+      const r = box.getBoundingClientRect(), w = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(r.width - w, e.clientX - r.left - w / 2)) + "px";
+      tip.style.top = Math.max(0, e.clientY - r.top - 44) + "px";
+    };
+    box.addEventListener("pointermove", show); box.addEventListener("click", show);
+    box.addEventListener("pointerleave", () => { tip.style.opacity = 0; });
+  });
 }
 // ===== 儀表板 =====
 // 用途：知道 Ian 有沒有來看、什麼時候、看多久、多常來；自己的裝置不要混進去；不要的紀錄可以刪。
@@ -598,6 +633,7 @@ function showStats() {
     <section><h4>幾點在看</h4><div id="stHour"></div></section>
     <section><h4>裝置</h4><p class="st-tip">✎ 取名字　☆ 標成我自己的（預設不算進去）　🗑 刪掉這台的所有紀錄</p><div id="stModel"></div></section>
     <section><h4>每一次</h4><div id="stList"></div><button class="st-del" id="stDelAll"></button></section>
+    <section id="stTestSec"><h4>測試紀錄（不算進上面的統計）</h4><div id="stTest"></div></section>
     <section class="st-set"><h4>設定</h4><button class="st-me"></button>
     <p class="st-note">3 分鐘內重開算同一次。停留時間只算畫面開著的時候。iPhone 和電腦不會告訴網頁確切型號，所以每台裝置有自己的代號，取個名字就分得出來；12/7 以前的舊紀錄沒有代號，只能照型號分。刪掉的紀錄救不回來。</p></section>`;
   document.body.appendChild(box); box.appendChild(jumpButtons(box));
@@ -607,7 +643,7 @@ function showStats() {
   if (DEMO) { box.querySelector(".sum").textContent = "預覽模式不記錄，接上 Firebase 後才會有資料。"; return; }
 
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  let all = [], meta = {}, rangeName = "全部", off = new Set(JSON.parse(store.get("c-st-off") || "[]"));
+  let all = [], tests = [], meta = {}, rangeName = "全部", off = new Set(JSON.parse(store.get("c-st-off") || "[]"));
   const noMe = $("stNoMe"); noMe.checked = store.get("c-st-nome") !== "0";
   noMe.onchange = () => { store.set("c-st-nome", noMe.checked ? "1" : "0"); draw(); };
   const setRange = (days) => {
@@ -630,7 +666,8 @@ function showStats() {
     catch { alert("存不了，檢查一下 Firebase 規則有沒有更新。"); }
   };
   const del = async (ids, what) => {
-    if (!confirm(`確定要刪掉${what}嗎？\n刪掉就救不回來了。`)) return;
+    if (!confirm(`確定要刪掉${what}嗎？`)) return;
+    if (!confirm(`再確認一次：${what}刪掉之後就救不回來了。\n真的要刪嗎？`)) return;
     try { await deleteIds(ids); } catch { alert("刪不掉，檢查一下 Firebase 規則有沒有更新。"); }
   };
   function draw() {
@@ -660,6 +697,17 @@ function showStats() {
       .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
     $("stLine").innerHTML = lineChart(ss) || '<p class="st-note">這段時間沒有資料</p>';
     $("stHour").innerHTML = hourChart(ss);
+    tipify(box);
+    // 測試紀錄
+    const te = $("stTest");
+    te.innerHTML = tests.length ? `<p class="st-tip">共 ${tests.length} 次（${tests.reduce((a, s) => a + s.ids.length, 0)} 筆）</p><ul></ul><button class="st-del">刪掉全部測試紀錄</button>` : '<p class="st-note">沒有測試紀錄。在網址後面加 ?test 打開的會記在這裡。</p>';
+    if (tests.length) {
+      const tu = te.querySelector("ul");
+      tests.forEach((s) => { const li = document.createElement("li"); li.innerHTML = `<span class="t"></span><div class="who"><span></span></div><button class="x" aria-label="刪掉這筆">✕</button>`;
+        li.querySelector(".t").textContent = dayLabel(s.ms) + " " + hm(s.ms); li.querySelector(".who span").textContent = s.model + (s.detail ? " · " + s.detail : "");
+        li.querySelector(".x").onclick = () => del(s.ids, `測試紀錄 ${dayLabel(s.ms)} ${hm(s.ms)}`); tu.appendChild(li); });
+      te.querySelector(".st-del").onclick = () => del(tests.flatMap((s) => s.ids), `全部 ${tests.length} 次測試紀錄`);
+    }
 
     // 裝置
     const g = {}; ss.forEach((s) => { const k = devKey(s); (g[k] ||= { s, n: 0, dur: 0, last: 0 }); g[k].n++; g[k].dur += s.dur; g[k].last = Math.max(g[k].last, s.ms); });
@@ -705,7 +753,8 @@ function showStats() {
   }
   const r0 = store.get("c-st-range"); setRange(r0 === null ? 0 : +r0);
   onSnapshot(query(collection(db, "visits"), orderBy("at", "desc"), limit(3000)), (snap) => {
-    const docs = []; snap.forEach((d) => docs.push(d)); all = sessions(docs); draw();
+    const docs = []; snap.forEach((d) => docs.push(d)); const ss0 = sessions(docs);
+    all = ss0.filter((s) => s.brand !== "測試"); tests = ss0.filter((s) => s.brand === "測試"); draw();
   }, () => { box.querySelector(".sum").textContent = "讀不到資料，檢查一下 Firebase 規則。"; });
   onSnapshot(collection(db, "devnames"), (snap) => { meta = {}; snap.forEach((d) => { meta[d.id] = d.data(); }); draw(); }, () => {});
 }
