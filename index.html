@@ -80,13 +80,40 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 .end{text-align:center;margin-top:60px;font-family:var(--serif);font-size:22px;line-height:1.9;opacity:0;transition:opacity 2s}
 .end.in{opacity:1}
 .end small{display:block;font-family:var(--hand);font-size:13px;color:var(--muted);margin-top:22px}
-#stats{position:fixed;inset:0;z-index:50;background:#0d0c0b;color:var(--cream);overflow:auto;padding:32px 18px;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
-#stats h3{font-size:20px;margin-bottom:14px}
-#stats .sum{display:flex;gap:10px;margin-bottom:20px}
-#stats .sum div{flex:1;border:1px solid #3a342c;border-radius:10px;padding:12px;text-align:center}
-#stats .sum b{display:block;font-size:28px;color:var(--gold)}
-#stats li{list-style:none;border-bottom:1px solid #26221e;padding:8px 0;font-size:14px;display:flex;justify-content:space-between;gap:10px}
-#stats li span:last-child{color:var(--muted);font-size:12px}
+#stats{position:fixed;inset:0;z-index:50;background:#0d0c0b;color:var(--cream);overflow:auto;padding:22px 18px 90px;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
+#stats .st-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#stats h3{font-size:20px}
+#stats .st-x{background:none;border:0;color:var(--cream);font-size:32px;line-height:1;padding:0 4px}
+#stats h4{font-size:13px;color:var(--muted);letter-spacing:.12em;margin:22px 0 10px;font-weight:400}
+#stats section{background:#161412;border:1px solid #2a2622;border-radius:12px;padding:4px 14px 14px;margin-top:12px}
+#stats .st-f{display:flex;gap:8px;margin-bottom:12px}
+#stats .st-f button{background:none;border:1px solid #3a342c;color:var(--muted);border-radius:999px;padding:5px 14px;font:inherit;font-size:13px}
+#stats .st-f button.on{border-color:var(--cream);color:var(--cream)}
+#stats .sum{display:flex;gap:8px}
+#stats .sum div{flex:1;border:1px solid #3a342c;border-radius:10px;padding:12px 6px;text-align:center;font-size:12px;color:var(--muted)}
+#stats .sum b{display:block;font-size:20px;color:var(--gold);margin-bottom:2px;font-weight:700}
+#stats .chart{width:100%;display:block}
+#stats .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:4px}
+#stats .legend i,#stats li i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#stats .hours{display:flex;align-items:flex-end;gap:2px;height:90px}
+#stats .hours div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+#stats .hours b{width:100%;background:#7fa7d8;border-radius:2px 2px 0 0;min-height:1px}
+#stats .hours span{font-size:10px;color:var(--muted);height:14px;line-height:14px}
+#stats .mb{margin-bottom:10px}
+#stats .mb-t{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:4px}
+#stats .mb-t span:last-child{color:var(--muted);white-space:nowrap}
+#stats .mb-bar{height:8px;background:#26221e;border-radius:4px;overflow:hidden}
+#stats .mb-bar b{display:block;height:100%;border-radius:4px}
+#stats ul{padding:0}
+#stats li{list-style:none;border-bottom:1px solid #26221e;padding:9px 0;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+#stats li small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+#stats li .r{text-align:right;color:var(--muted);font-size:12px;white-space:nowrap}
+#stats .st-note{color:var(--muted);font-size:12px;margin-top:16px;line-height:1.7}
+#stats .st-me{display:block;margin:16px auto 0;background:none;border:1px solid #3a342c;color:var(--muted);border-radius:999px;padding:7px 16px;font:inherit;font-size:13px}
+.jump{position:fixed;z-index:51;left:14px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transition:opacity .4s}
+#jump{z-index:10}
+.jump.on{opacity:1;pointer-events:auto}
+.jump button{width:40px;height:40px;border-radius:50%;background:#1b1917d9;border:1px solid #3a342c;color:var(--cream);font-size:17px;box-shadow:0 4px 12px #0008}
 .sec-h{text-align:center;margin:10px 0 30px}
 .sec-h h3{font-family:var(--serif);font-size:22px;color:var(--cream)}
 .sec-h div{font-family:"Cormorant Garamond",serif;letter-spacing:.3em;font-size:11px;color:var(--muted);margin-top:2px}
@@ -366,39 +393,173 @@ async function playFilm() {
   hide($("film")); openBoard();
 }
 // ---------- 點閱紀錄（只有你看得到） ----------
-// 每次打開網頁記一筆：時間＋裝置（蘋果／三星／其他）。頁面上不會顯示。
-// 你自己要看：在網址後面加上 #c-stats-1205 打開，例如 https://…/happy-birthday-1205/#c-stats-1205
-const STATS_KEY = "#c-stats-1205";
+// 每次打開記一筆：時間、裝置型號、停留多久。3 分鐘內重開算同一次。
+// 你自己要看：留言板最上面的小狗連點 5 下，或網址後面加 #c-stats-1205
+const STATS_KEY = "#c-stats-1205", SAME_VISIT_MS = 3 * 60e3;
+const SAMSUNG = { S931: "Galaxy S25", S936: "Galaxy S25+", S937: "Galaxy S25 Edge", S938: "Galaxy S25 Ultra", S921: "Galaxy S24", S926: "Galaxy S24+", S928: "Galaxy S24 Ultra", S721: "Galaxy S24 FE",
+  S911: "Galaxy S23", S916: "Galaxy S23+", S918: "Galaxy S23 Ultra", S711: "Galaxy S23 FE", S901: "Galaxy S22", S906: "Galaxy S22+", S908: "Galaxy S22 Ultra",
+  F946: "Galaxy Z Fold5", F956: "Galaxy Z Fold6", F966: "Galaxy Z Fold7", F731: "Galaxy Z Flip5", F741: "Galaxy Z Flip6", F766: "Galaxy Z Flip7",
+  A556: "Galaxy A55", A566: "Galaxy A56", A356: "Galaxy A35", A366: "Galaxy A36", A256: "Galaxy A25", A266: "Galaxy A26" };
+// iPhone 不會告訴網頁型號，只能用螢幕尺寸推測（同尺寸的機型會併在一起）
+const IPHONE = { "375x667@2": "iPhone SE／6～8", "414x736@3": "iPhone 6～8 Plus", "375x812@3": "iPhone X／XS／11 Pro／12～13 mini",
+  "414x896@2": "iPhone XR／11", "414x896@3": "iPhone XS Max／11 Pro Max", "390x844@3": "iPhone 12～14", "428x926@3": "iPhone 12～13 Pro Max／14 Plus",
+  "393x852@3": "iPhone 14 Pro／15／15 Pro／16", "430x932@3": "iPhone 14 Pro Max／15 Plus／15 Pro Max／16 Plus", "402x874@3": "iPhone 16 Pro／17／17 Pro",
+  "440x956@3": "iPhone 16 Pro Max／17 Pro Max", "420x912@3": "iPhone Air" };
+function browserName(ua) {
+  return /Line\//.test(ua) ? "LINE" : /Instagram/.test(ua) ? "IG" : /FBAN|FBAV|FB_IAB/.test(ua) ? "Facebook" : /SamsungBrowser/.test(ua) ? "三星瀏覽器"
+    : /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "瀏覽器";
+}
 async function detectDevice() {
-  const ua = navigator.userAgent; let model = "";
-  try { if (navigator.userAgentData?.getHighEntropyValues) model = (await navigator.userAgentData.getHighEntropyValues(["model"])).model || ""; } catch {}
-  const brand = /iPhone|iPad|iPod|Macintosh/.test(ua) ? "蘋果"
-    : (/SamsungBrowser|SM-[A-Z0-9]+/.test(ua) || /^SM-/.test(model)) ? "三星"
-    : /Android/.test(ua) ? "其他 Android" : "電腦／其他";
-  const kind = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Macintosh/.test(ua) ? "Mac" : model || (/Android/.test(ua) ? "Android" : "Windows／其他");
-  return { brand, model: kind };
+  const ua = navigator.userAgent, w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height), dpr = Math.round(devicePixelRatio || 1);
+  let hint = {}; try { if (navigator.userAgentData?.getHighEntropyValues) hint = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]); } catch {}
+  const br = browserName(ua), size = `${w}×${h}`;
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (/iPhone|iPod/.test(ua)) {
+    const v = (ua.match(/OS (\d+)_(\d+)/) || []).slice(1).join(".");
+    return { brand: "蘋果", model: IPHONE[`${w}x${h}@${dpr}`] || `iPhone（${size}）`, detail: `iOS ${v} · ${br}` };
+  }
+  if (ipad) return { brand: "蘋果", model: `iPad（${size}）`, detail: br };
+  if (/Macintosh/.test(ua)) return { brand: "蘋果", model: "Mac", detail: `macOS · ${br}` };
+  const sm = (hint.model || "").match(/^SM-([A-Z]\d{3})/) || ua.match(/SM-([A-Z]\d{3})/);
+  if (sm || /SamsungBrowser/.test(ua)) {
+    const code = sm ? sm[1] : "", full = hint.model || (ua.match(/SM-[A-Z0-9]+/) || [""])[0];
+    return { brand: "三星", model: SAMSUNG[code] ? `${SAMSUNG[code]}（${full}）` : full || "Galaxy", detail: `${br} · ${size}` };
+  }
+  if (/Android/.test(ua)) return { brand: "其他 Android", model: hint.model || "Android", detail: `${br} · ${size}` };
+  if (/Windows/.test(ua)) {
+    const major = parseInt(hint.platformVersion || "0", 10);
+    return { brand: "電腦", model: hint.platformVersion ? (major >= 13 ? "Windows 11" : "Windows 10") : "Windows", detail: br };
+  }
+  return { brand: "電腦", model: /CrOS/.test(ua) ? "Chromebook" : /Linux/.test(ua) ? "Linux" : "其他", detail: br };
+}
+let visit = null, shownAt = null, clockOn = false;   // visit = { id, dur }
+const saveVisit = () => store.set("c-visit", JSON.stringify({ ...visit, t: Date.now() }));
+const lastVisit = () => { try { return JSON.parse(store.get("c-visit") || "null"); } catch { return null; } };
+function tickVisit() { if (visit && shownAt != null) { visit.dur += Math.round((Date.now() - shownAt) / 1000); shownAt = document.hidden ? null : Date.now(); } }
+async function flushVisit() {
+  if (!visit) return; tickVisit(); saveVisit();
+  if (visit.legacy) return;
+  try { await updateDoc(doc(db, "visits", visit.id), { dur: Math.min(visit.dur, 86399) }); } catch {}
 }
 async function trackViews() {
-  if (DEMO || location.hash === STATS_KEY) return;
-  try { const d = await detectDevice(); await addDoc(collection(db, "visits"), { ...d, at: serverTimestamp() }); } catch {}
+  if (DEMO || location.hash === STATS_KEY || store.get("c-me") === "1") return;
+  const last = lastVisit();
+  if (last && last.id && Date.now() - last.t < SAME_VISIT_MS) visit = { id: last.id, dur: last.dur || 0, legacy: last.legacy };
+  else {
+    const d = await detectDevice();
+    try { visit = { id: (await addDoc(collection(db, "visits"), { ...d, at: serverTimestamp(), dur: 0 })).id, dur: 0 }; }
+    catch {   // 舊規則還沒更新時：照舊只記型號
+      try { visit = { id: (await addDoc(collection(db, "visits"), { brand: d.brand, model: d.model, at: serverTimestamp() })).id, dur: 0, legacy: true }; } catch { return; }
+    }
+  }
+  shownAt = document.hidden ? null : Date.now(); saveVisit();
+  if (clockOn) return; clockOn = true;
+  setInterval(() => { if (!document.hidden) flushVisit(); }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { flushVisit(); return; }
+    const l = lastVisit();
+    if (!l || Date.now() - l.t >= SAME_VISIT_MS) { visit = null; trackViews(); }   // 離開超過 3 分鐘再回來：算新的一次
+    else shownAt = Date.now();
+  });
+  addEventListener("pagehide", flushVisit);
+}
+
+// ---------- 儀表板 ----------
+const dur = (s) => !s ? "—" : s < 60 ? `${s} 秒` : s < 3600 ? `${Math.floor(s / 60)} 分 ${s % 60} 秒` : `${Math.floor(s / 3600)} 小時 ${Math.floor(s % 3600 / 60)} 分`;
+const BRAND_C = { "蘋果": "#efe6d2", "三星": "#7fa7d8", "電腦": "#8c8476", "電腦／其他": "#8c8476", "其他 Android": "#cbaa6b" };
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function jumpButtons(scroller) {
+  const j = document.createElement("div"); j.className = "jump on";
+  j.innerHTML = '<button aria-label="到最上面">↑</button><button aria-label="到最下面">↓</button>';
+  const [up, down] = j.querySelectorAll("button");
+  const win = scroller === window, cur = () => win ? scrollY : scroller.scrollTop;
+  const go = (end) => {   // 自己做平滑捲動（有些手機的 smooth 會失效），最後再保證到位
+    const from = cur(), t0 = performance.now(), set = (y) => win ? window.scrollTo(0, y) : (scroller.scrollTop = y);
+    const step = (now) => { const k = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - k, 3); set(from + (end() - from) * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); setTimeout(() => set(end()), 600);
+  };
+  up.onclick = () => go(() => 0);
+  down.onclick = () => go(() => win ? document.documentElement.scrollHeight : scroller.scrollHeight);
+  return j;
+}
+// 舊資料：同一台裝置 3 分鐘內的重複紀錄併成一次
+function sessions(docs) {
+  const norm = (v) => {   // 舊格式的紀錄換成新的名稱
+    if (v.brand === "電腦／其他") v.brand = "電腦";
+    if (v.model === "Windows／其他") v.model = "Windows";
+    const m = /^SM-([A-Z]\d{3})/.exec(v.model || ""); if (m && SAMSUNG[m[1]]) v.model = `${SAMSUNG[m[1]]}（${v.model}）`;
+    return v;
+  };
+  const rows = docs.map((d) => { const v = norm({ ...d.data() }); return { ...v, ms: v.at ? v.at.toDate().getTime() : Date.now(), dur: v.dur || 0 }; }).sort((a, b) => a.ms - b.ms);
+  const out = [], lastBy = {};
+  rows.forEach((r) => {
+    const k = r.brand + "|" + r.model, p = lastBy[k];
+    if (p && r.ms - (p.end || p.ms) < SAME_VISIT_MS && !r.dur && !p.durSet) { p.end = r.ms; p.n++; return; }
+    const s = { ...r, n: 1, durSet: !!r.dur }; out.push(s); lastBy[k] = s;
+  });
+  return out.reverse();
+}
+function lineChart(ss) {
+  if (!ss.length) return "";
+  const day = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const first = day(ss[ss.length - 1].ms), last = day(Date.now()), n = Math.round((last - first) / 864e5) + 1;
+  const daily = Array(n).fill(0); ss.forEach((s) => daily[Math.round((day(s.ms) - first) / 864e5)]++);
+  let c = 0; const cum = daily.map((v) => (c += v));
+  const W = 340, H = 170, L = 26, B = 22, T = 10, mx = Math.max(...cum, 1), dm = Math.max(...daily, 1);
+  const x = (i) => L + (n === 1 ? (W - L) / 2 : i * (W - L - 6) / (n - 1)), y = (v, m) => T + (H - T - B) * (1 - v / m);
+  const bw = Math.max(2, Math.min(14, (W - L) / n * 0.6));
+  const bars = daily.map((v, i) => v ? `<rect x="${x(i) - bw / 2}" y="${y(v, dm) }" width="${bw}" height="${H - B - y(v, dm)}" fill="#ec9c94" opacity=".55" rx="1.5"/>` : "").join("");
+  const pts = cum.map((v, i) => `${x(i).toFixed(1)},${y(v, mx).toFixed(1)}`).join(" ");
+  const lab = (i) => { const d = new Date(first + i * 864e5); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const ticks = [...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === n - 1 && n > 1 ? "end" : i === 0 && n > 1 ? "start" : "middle"}">${lab(i)}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart"><g font-size="10" fill="#8c8476">${ticks}<text x="2" y="${T + 8}">${mx}</text><text x="2" y="${H - B}">0</text></g>
+    <line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="#3a342c"/>${bars}
+    <polyline points="${pts}" fill="none" stroke="#cbaa6b" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${x(n - 1)}" cy="${y(cum[n - 1], mx)}" r="3.5" fill="#cbaa6b"/></svg>
+    <div class="legend"><span><i style="background:#cbaa6b"></i>累積次數</span><span><i style="background:#ec9c94"></i>每天次數</span></div>`;
+}
+function hourChart(ss) {
+  const hr = Array(24).fill(0); ss.forEach((s) => hr[new Date(s.ms).getHours()]++);
+  const m = Math.max(...hr, 1);
+  return `<div class="hours">${hr.map((v, i) => `<div title="${i} 點：${v} 次"><b style="height:${v / m * 100}%"></b><span>${i % 6 ? "" : i}</span></div>`).join("")}</div>`;
+}
+function modelBars(ss) {
+  const g = {}; ss.forEach((s) => { const k = s.brand + "・" + s.model; (g[k] ||= { brand: s.brand, n: 0, dur: 0 }); g[k].n++; g[k].dur += s.dur; });
+  const rows = Object.entries(g).sort((a, b) => b[1].n - a[1].n), m = Math.max(...rows.map((r) => r[1].n), 1);
+  return rows.map(([k, v]) => `<div class="mb"><div class="mb-t"><span>${esc(k)}</span><span>${v.n} 次 · ${dur(v.dur)}</span></div>
+    <div class="mb-bar"><b style="width:${v.n / m * 100}%;background:${BRAND_C[v.brand] || "#cbaa6b"}"></b></div></div>`).join("");
 }
 function showStats() {
   const box = document.createElement("div"); box.id = "stats";
-  box.innerHTML = "<h3>點閱紀錄</h3><div class='sum'></div><ul></ul><p style='color:var(--muted);font-size:12px;margin-top:16px'>只顯示最近 200 筆。三星手機如果用 Chrome 開也認得出來，用其他瀏覽器可能會變成「其他 Android」。</p>";
-  const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "關閉");
-  x.style.cssText = "position:fixed;top:14px;right:16px;background:none;border:0;color:var(--cream);font-size:30px;line-height:1;cursor:pointer";
-  x.onclick = () => box.remove(); box.appendChild(x);
-  document.body.appendChild(box);
+  box.innerHTML = `<div class="st-top"><h3>點閱紀錄</h3><button class="st-x" aria-label="關閉">×</button></div>
+    <div class="st-f"><button data-f="all" class="on">全部</button><button data-f="phone">只看手機</button></div>
+    <div class="sum"></div>
+    <section><h4>時間曲線</h4><div id="stLine"></div></section>
+    <section><h4>幾點在看</h4><div id="stHour"></div></section>
+    <section><h4>各型號累積</h4><div id="stModel"></div></section>
+    <section><h4>每一次</h4><ul></ul></section>
+    <p class="st-note">3 分鐘內重開算同一次。停留時間只算畫面開著的時候。iPhone 不會告訴網頁確切型號，只能從螢幕尺寸推測，同尺寸的機型會併在一起。</p>
+    <button class="st-me"></button>`;
+  document.body.appendChild(box); box.appendChild(jumpButtons(box));
+  box.querySelector(".st-x").onclick = () => box.remove();
+  const me = box.querySelector(".st-me"), meText = () => me.textContent = store.get("c-me") === "1" ? "這台裝置目前不記錄（點一下恢復記錄）" : "這台是我的，不要記錄";
+  meText(); me.onclick = () => { store.set("c-me", store.get("c-me") === "1" ? "" : "1"); meText(); };
   if (DEMO) { box.querySelector(".sum").textContent = "預覽模式不記錄，接上 Firebase 後才會有資料。"; return; }
-  onSnapshot(query(collection(db, "visits"), orderBy("at", "desc"), limit(200)), (snap) => {
-    const cnt = {}; const ul = box.querySelector("ul"); ul.innerHTML = "";
-    snap.forEach((d) => {
-      const v = d.data(); cnt[v.brand] = (cnt[v.brand] || 0) + 1;
-      const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span");
-      a.textContent = `${v.brand}・${v.model}`; b.textContent = fmt(v.at); li.append(a, b); ul.appendChild(li);
-    });
-    const sum = box.querySelector(".sum"); sum.innerHTML = "";
-    [["總共", snap.size], ...Object.entries(cnt)].forEach(([k, n]) => { const d = document.createElement("div"); d.innerHTML = "<b></b><span></span>"; d.querySelector("b").textContent = n; d.querySelector("span").textContent = k; sum.appendChild(d); });
+  let all = [], f = "all";
+  const draw = () => {
+    const ss = f === "phone" ? all.filter((s) => s.brand !== "電腦" && s.brand !== "電腦／其他") : all;
+    const tot = ss.reduce((a, s) => a + s.dur, 0), withDur = ss.filter((s) => s.dur).length;
+    box.querySelector(".sum").innerHTML = [["次數", ss.length], ["總停留", dur(tot)], ["平均一次", withDur ? dur(Math.round(tot / withDur)) : "—"]]
+      .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
+    $("stLine").innerHTML = lineChart(ss) || '<p class="st-note">還沒有資料</p>';
+    $("stHour").innerHTML = hourChart(ss);
+    $("stModel").innerHTML = modelBars(ss);
+    box.querySelector("ul").innerHTML = ss.map((s) => `<li><div><i style="background:${BRAND_C[s.brand] || "#cbaa6b"}"></i>${esc(s.brand)}・${esc(s.model)}
+      <small>${esc(s.detail || "")}${s.n > 1 ? `（合併 ${s.n} 筆）` : ""}</small></div><div class="r">${fmt(T(s.ms))}<small>${s.durSet || s.dur ? dur(s.dur) : ""}</small></div></li>`).join("");
+  };
+  box.querySelectorAll(".st-f button").forEach((b) => b.onclick = () => { f = b.dataset.f; box.querySelectorAll(".st-f button").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+  onSnapshot(query(collection(db, "visits"), orderBy("at", "desc"), limit(1000)), (snap) => {
+    const docs = []; snap.forEach((d) => docs.push(d)); all = sessions(docs); draw();
   }, () => { box.querySelector(".sum").textContent = "讀不到資料，檢查一下 Firebase 規則。"; });
 }
 if (location.hash === STATS_KEY) setTimeout(showStats); else trackViews();
@@ -408,9 +569,12 @@ if (location.hash === STATS_KEY) setTimeout(showStats); else trackViews();
     const now = Date.now(); taps = taps.filter(t => now - t < 2000); taps.push(now);
     if (taps.length >= 5 && !$("stats")) { taps = []; showStats(); }
   }); }
-function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); scrollTo(0, 0); }
+// 留言板：一鍵到最上面／最下面
+const boardJump = jumpButtons(window);
+boardJump.id = "jump"; boardJump.classList.remove("on"); document.body.appendChild(boardJump);
+function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); $("jump").classList.add("on"); scrollTo(0, 0); }
 
-$("replay").onclick = () => { $("board").classList.remove("on"); $("fab").classList.remove("on"); playFilm(); };
+$("replay").onclick = () => { $("board").classList.remove("on"); $("fab").classList.remove("on"); $("jump").classList.remove("on"); playFilm(); };
 
 
 
