@@ -634,7 +634,7 @@ const EGGS = {
   heart:   { name: "♥ 隨機一句話", how: "上方 ♥ 連點 3 下" },
   days:    { name: "下一個紀念日", how: "點「在一起第幾天」" },
   dog:     { name: "會講話的小狗", how: "點留言板裡的小狗" },
-  parade:  { name: "狗狗巡邏", how: "畫面開著滿 10 分鐘" },
+  parade:  { name: "狗狗散步", how: "畫面開著滿 2 分鐘、5 分鐘各一次" },
   night:   { name: "半夜叫你睡", how: "1～5 點打開" },
   special: { name: "紀念日彩帶", how: "生日、週年、滿月、整百天打開" },
 };
@@ -1099,16 +1099,18 @@ function greet() {
   if (party) { setTimeout(() => confetti(), 900); logEgg("special"); } else if (t) logEgg("night");
   if (t) setTimeout(() => eggToast(t, 5000), 1100);
 }
-// 停留 10 分鐘（畫面開著的時間）：狗狗出來巡邏一次
-{ let seen = 0, done = false;
+// 停留 2 分鐘：狗狗出來散步；5 分鐘：換一批新的狗狗（畫面開著的時間）
+{ let seen = 0, step = 0;
+  const shows = [{ at: 120, t: "看了 2 分鐘了，狗狗出來散步一下" }, { at: 300, t: "5 分鐘了！換新的狗狗出來" }];
+  const order = Array.from({ length: 48 }, (_, i) => i + 1).sort(() => Math.random() - .5);   // 兩批不重複
   setInterval(() => {
-    if (done || document.hidden || !$("board").classList.contains("on")) return;
-    if ((seen += 5) >= 600) { done = true;
+    if (step >= shows.length || document.hidden || !$("board").classList.contains("on")) return;
+    if ((seen += 5) >= shows[step].at) {
       const p = document.createElement("div"); p.className = "parade";
-      const pool = Array.from({ length: 48 }, (_, i) => i + 1).sort(() => Math.random() - .5).slice(0, 9);
-      p.innerHTML = pool.map((n) => `<img src="stickers/s${String(n).padStart(2, "0")}.png" alt="">`).join("");
+      p.innerHTML = order.slice(step * 9, step * 9 + 9).map((n) => `<img src="stickers/s${String(n).padStart(2, "0")}.png" alt="">`).join("");
       document.body.appendChild(p); setTimeout(() => p.remove(), 13500);
-      eggToast("看了 10 分鐘了，狗狗出來巡邏一下", 4000); logEgg("parade"); }
+      eggToast(shows[step].t, 4000); logEgg("parade"); step++;
+    }
   }, 5000); }
 
 
