@@ -168,7 +168,11 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats .vg,#stats .mv{background:#0f0e0d;border:1px solid #3a342c;color:var(--cream);border-radius:6px;font:inherit;font-size:12px;padding:2px 4px;margin-top:5px}
 #stats .mvw{display:inline-flex;align-items:center;gap:4px}#stats .mvw .mv{margin-top:0}
 #stats .adds{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-#stats .add{font-size:11px;background:#2a2420;border:1px solid #4a3f33;color:#f2cf94;border-radius:6px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stats .st-need{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#2a1f1d;border:1px solid #6b3a35;border-radius:10px;padding:8px 10px;font-size:12px;color:#ec9c94;margin-bottom:8px}
+#stats .st-need button{flex:none;background:var(--pink);color:#2a2622;border:0;border-radius:999px;padding:5px 12px;font:inherit;font-size:12px}
+#stats #stList li.has-add{background:#1f1913;border-color:#4a3d2e}
+#stats .add-badge{flex:none;margin-left:6px;font-size:11px;background:var(--pink);color:#2a2622;border-radius:999px;padding:1px 7px;align-self:center;white-space:nowrap}
+#stats .add{white-space:normal!important;font-size:11px;background:#2a2420;border:1px solid #4a3f33;color:#f2cf94;border-radius:6px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stats .st-more{display:block;margin:12px auto 0;background:none;border:1px solid #3a342c;color:var(--cream);border-radius:999px;padding:6px 16px;font:inherit;font-size:13px}
 #stats *{min-width:0;max-width:100%}
 /* ---- 儀表板外觀 ---- */
@@ -758,7 +762,7 @@ function showStats() {
 
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const jget = (k, d) => { try { return JSON.parse(store.get(k) || "null") ?? d; } catch { return d; } };
-  let all = [], meta = {}, msgs = [], wishes = [], rangeName = "全部時間", showN = 30;
+  let msgsOk = false, all = [], meta = {}, msgs = [], wishes = [], rangeName = "全部時間", showN = 30;
   let off = new Set(jget("c-st-off2", [])), gOn = new Set(jget("c-st-grp", ["ian", "other"]));
   const localGrp = jget("c-st-localgrp", {});
   const grpOf = (k, s) => { if (meta[k]?.grp || localGrp[k]) return meta[k]?.grp || localGrp[k]; const d = defaultGroup(k, s); return d === "test" ? d : meta[k]?.me ? "celine" : d; };
@@ -905,6 +909,7 @@ function showStats() {
       li.classList.add("g-" + sg); li.style.setProperty("--gc", GROUPS[sg].pal[0]);
       li.querySelector("small").textContent = [meta[k]?.name ? s.model : "", s.detail || "", s.n > 1 ? `合併 ${s.n} 筆` : ""].filter(Boolean).join(" · ");
       const did = didWhat(s), ad = li.querySelector(".adds");
+      if (did.length) { li.classList.add("has-add"); const bd = document.createElement("span"); bd.className = "add-badge"; bd.textContent = `✎ ${did.length}`; li.querySelector(".nm").appendChild(bd); }
       did.forEach((d) => { const t = document.createElement("span"); t.className = "add"; t.textContent = `${d.k}${d.who ? "（" + (d.who === "ian" ? "Ian" : "Celine") + "）" : ""}：${d.t.length > 18 ? d.t.slice(0, 18) + "…" : d.t}`; ad.appendChild(t); });
       li.querySelector(".x").onclick = () => del(s.ids, `${dl} ${hm(s.ms)} 這一筆`);
       ul.appendChild(li);
@@ -947,11 +952,19 @@ function showStats() {
   }, () => { box.querySelector(".sum").textContent = "讀不到資料，檢查一下 Firebase 規則。"; });
   onSnapshot(collection(db, "devnames"), (snap) => { meta = {}; snap.forEach((d) => { meta[d.id] = d.data(); }); draw(); }, () => {});
   // 留言和願望（用這支手機記住的密碼去讀）
-  const code = store.get("board-code");
-  if (code) {
-    onSnapshot(collection(db, "boards", code, "messages"), (snap) => { msgs = []; snap.forEach((d) => msgs.push(d.data())); draw(); }, () => {});
-    onSnapshot(collection(db, "boards", code, "wishes"), (snap) => { wishes = []; snap.forEach((d) => wishes.push(d.data())); draw(); }, () => {});
+  // 這支手機沒記住密碼（或密碼不對）時，在「每一次」上面提示輸入，不然看不出那次有沒有留言
+  const bar = document.createElement("div"); bar.className = "st-need"; $("stList").before(bar);
+  const needCode = (why) => { bar.innerHTML = `<span>${why}，看不出每次有沒有留言</span><button>輸入密碼</button>`; bar.style.display = "";
+    bar.querySelector("button").onclick = () => { const c = (prompt("輸入留言板密碼") || "").trim().toLowerCase().replace(/\s+/g, ""); if (c) listen(c, true); }; };
+  let unsub = [];
+  function listen(code, typed) {
+    unsub.forEach((u) => u()); unsub = []; bar.style.display = "none";
+    const fail = () => needCode(typed ? "密碼不對" : "讀不到留言");
+    unsub.push(onSnapshot(collection(db, "boards", code, "messages"), (snap) => { if (typed) store.set("board-code", code); msgs = []; snap.forEach((d) => msgs.push(d.data())); msgsOk = true; draw(); }, fail));
+    unsub.push(onSnapshot(collection(db, "boards", code, "wishes"), (snap) => { wishes = []; snap.forEach((d) => wishes.push(d.data())); draw(); }, () => {}));
   }
+  const code = store.get("board-code");
+  code ? listen(code, false) : needCode("這支手機還沒輸入過密碼");
 }
 if (location.hash === STATS_KEY) setTimeout(showStats); else trackViews();
 // 留言板最上面那隻小狗連點 5 下（2 秒內）也能叫出點閱紀錄
