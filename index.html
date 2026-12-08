@@ -231,7 +231,7 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 .dog-say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#efe6d2;color:#26221e;font-size:13px;white-space:nowrap;padding:6px 12px;border-radius:12px;box-shadow:0 4px 12px #0009;animation:say 2.4s forwards;pointer-events:none}
 .dog-say::after{content:"";position:absolute;left:50%;top:100%;border:6px solid transparent;border-top-color:#efe6d2;transform:translateX(-50%)}
 @keyframes say{0%{opacity:0;margin-bottom:-6px}12%,80%{opacity:1;margin-bottom:6px}100%{opacity:0}}
-.parade{position:fixed;left:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:55;display:flex;gap:10px;pointer-events:none;animation:parade 9s linear forwards}
+.parade{position:fixed;left:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:55;display:flex;gap:10px;pointer-events:none;animation:parade 13s linear forwards}
 .parade img{width:56px;animation:hop .5s ease-in-out infinite alternate}
 .parade img:nth-child(even){animation-delay:.25s}
 @keyframes parade{from{transform:translateX(100vw)}to{transform:translateX(-110%)}}
@@ -1052,8 +1052,8 @@ function eggToast(t, ms = 3200) {
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 function multiTap(el, n, ms, fn) { let ts = []; el.addEventListener("click", (e) => { const now = Date.now(); ts = ts.filter((t) => now - t < ms); ts.push(now); if (ts.length >= n) { ts = []; fn(e); } }); }
 // 上方的 ♥ 連點 3 下：隨機一句話
-const TAP_LINES = ["你又點我幹嘛", "再點下去要收費了", "今天有喝水嗎", "今日運勢：麻將手氣不錯，可以約一下", "德州撲克的你：冷靜。麻將的你：⋯⋯", "This is very good, very nice.（印度腔）",
-  "健身完記得吃蛋白質", "本頁面不提供地獄梗，請自備", "好啦知道你很閒", "今天少喝一杯，多睡一小時", "隨機觸發成功 🎲", "你有聽到嗎？我在叫你去睡覺", "籃球打完記得拉筋", "今天的你：看起來很會賺錢"];
+const TAP_LINES = ["你又點我幹嘛", "再點下去要收費了", "今天有喝水嗎", "你今天還沒說想我欸", "德州撲克的你：冷靜。麻將的你：⋯⋯", "This is very good, very nice.（印度腔）",
+  "健身完記得吃蛋白質", "本頁面不提供地獄梗，請自備", "好啦知道你很閒", "你喜歡我哪裡啊？說三個", "下次一起去吃好吃的甜點好不好", "隨機觸發成功 🎲", "你有聽到嗎？我在叫你去睡覺", "籃球打完記得拉筋", "今天的你：看起來很會賺錢"];
 let lastLine = "";
 multiTap(document.querySelector("#topbar .tb-heart"), 3, 1500, (e) => {
   hearts(e.clientX, e.clientY, 10); let t; do t = pickOne(TAP_LINES); while (t === lastLine); lastLine = t; eggToast(t); logEgg("heart");
@@ -1105,8 +1105,9 @@ function greet() {
     if (done || document.hidden || !$("board").classList.contains("on")) return;
     if ((seen += 5) >= 600) { done = true;
       const p = document.createElement("div"); p.className = "parade";
-      p.innerHTML = [13, 26, 31, 45, 48].map((n) => `<img src="stickers/s${n}.png" alt="">`).join("");
-      document.body.appendChild(p); setTimeout(() => p.remove(), 9500);
+      const pool = Array.from({ length: 48 }, (_, i) => i + 1).sort(() => Math.random() - .5).slice(0, 9);
+      p.innerHTML = pool.map((n) => `<img src="stickers/s${String(n).padStart(2, "0")}.png" alt="">`).join("");
+      document.body.appendChild(p); setTimeout(() => p.remove(), 13500);
       eggToast("看了 10 分鐘了，狗狗出來巡邏一下", 4000); logEgg("parade"); }
   }, 5000); }
 
