@@ -168,6 +168,14 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats .vg,#stats .mv{background:#0f0e0d;border:1px solid #3a342c;color:var(--cream);border-radius:6px;font:inherit;font-size:12px;padding:2px 4px;margin-top:5px}
 #stats .mvw{display:inline-flex;align-items:center;gap:4px}#stats .mvw .mv{margin-top:0}
 #stats .adds{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#stats .egg{border:1px solid #241f1a;background:#16130f;border-radius:12px;padding:10px 12px;margin-bottom:8px;opacity:.55}
+#stats .egg.found{opacity:1;border-color:#4a3d2e;background:#1f1913}
+#stats .egg-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+#stats .egg-h em{font-style:normal;font-size:12px;color:var(--gold);white-space:nowrap}
+#stats .egg small{display:block;font-size:11px;color:var(--muted);margin:2px 0 4px}
+#stats .egg-d{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-top:1px dashed #2a2520}
+#stats .egg-d span:last-child{color:var(--muted);white-space:nowrap}
+#stats .egg-d i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 #stats .st-need{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#2a1f1d;border:1px solid #6b3a35;border-radius:10px;padding:8px 10px;font-size:12px;color:#ec9c94;margin-bottom:8px}
 #stats .st-need button{flex:none;background:var(--pink);color:#2a2622;border:0;border-radius:999px;padding:5px 12px;font:inherit;font-size:12px}
 #stats #stList li.has-add{background:#1f1913;border-color:#4a3d2e}
@@ -621,6 +629,22 @@ async function trackViews() {
   addEventListener("pagehide", flushVisit);
 }
 
+// ---------- 彩蛋紀錄 ----------
+const EGGS = {
+  heart:   { name: "♥ 隨機一句話", how: "上方 ♥ 連點 3 下" },
+  days:    { name: "下一個紀念日", how: "點「在一起第幾天」" },
+  dog:     { name: "會講話的小狗", how: "點留言板裡的小狗" },
+  parade:  { name: "狗狗巡邏", how: "畫面開著滿 10 分鐘" },
+  night:   { name: "半夜叫你睡", how: "1～5 點打開" },
+  special: { name: "紀念日彩帶", how: "生日、週年、滿月、整百天打開" },
+};
+let eggDev = null;
+async function logEgg(egg) {
+  if (DEMO || store.get("c-me") === "1") return;
+  try { eggDev ||= await detectDevice(); const d = { ...eggDev }; if (IS_TEST) d.brand = "測試";
+    await addDoc(collection(db, "eggs"), { egg, dev: devId(), brand: d.brand, model: d.model, at: serverTimestamp() }); } catch {}
+}
+
 // ---------- 儀表板 ----------
 const dur = (s) => !s ? "—" : s < 60 ? `${s} 秒` : s < 3600 ? `${Math.floor(s / 60)} 分 ${s % 60} 秒` : `${Math.floor(s / 3600)} 小時 ${Math.floor(s % 3600 / 60)} 分`;
 const BRAND_C = { "蘋果": "#efe6d2", "三星": "#7fa7d8", "電腦": "#8c8476", "電腦／其他": "#8c8476", "其他 Android": "#cbaa6b" };
@@ -766,6 +790,7 @@ function showStats() {
     <section class="st-cmp"><h4>分組比較 <small id="stCmpR"></small></h4>
       <div class="seg" id="stCmpM"><button data-m="avg" class="on">平均一次</button><button data-m="tot">累積時間</button><button data-m="n">次數</button><button data-m="days">天數</button></div>
       <div id="stCmp"></div></section>
+    <section><h4>彩蛋 <small id="stEggR"></small></h4><p class="st-tip">誰找到了哪個彩蛋、幾次、最近一次什麼時候（照上面的篩選）</p><div id="stEgg"></div></section>
     <section><h4>每一次</h4><div id="stList"></div><button class="st-more" id="stMore"></button><button class="st-del" id="stDelAll"></button></section>
     <section><h4>時間曲線</h4><div id="stLine"></div></section>
     <section><h4>幾點在看</h4><div id="stHour"></div></section>
@@ -780,7 +805,7 @@ function showStats() {
 
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const jget = (k, d) => { try { return JSON.parse(store.get(k) || "null") ?? d; } catch { return d; } };
-  let msgsOk = false, all = [], meta = {}, msgs = [], wishes = [], rangeName = "全部時間", showN = 30;
+  let eggsAll = [], msgsOk = false, all = [], meta = {}, msgs = [], wishes = [], rangeName = "全部時間", showN = 30;
   let off = new Set(jget("c-st-off2", [])), gOn = new Set(jget("c-st-grp", ["ian", "other"]));
   const localGrp = jget("c-st-localgrp", {});
   const grpOf = (k, s) => { if (meta[k]?.grp || localGrp[k]) return meta[k]?.grp || localGrp[k]; const d = defaultGroup(k, s); return d === "test" ? d : meta[k]?.me ? "celine" : d; };
@@ -815,6 +840,16 @@ function showStats() {
       <div class="cmp-s">${["n", "days", "tot", "avg"].filter((m) => m !== cmpM).map((m) => `${{ n: "次數", days: "天數", tot: "累積", avg: "平均" }[m]} ${fmt(r, m)}`).join("　")}</div></div>`).join("");
     $("stCmpR").textContent = `· ${rangeName}`;
   }
+  function drawEggs(from, to, cv) {
+    const xs = eggsAll.filter((e) => { const k = devKey(e); return e.ms >= from && e.ms <= to && gOn.has(grpOf(k, e)) && !off.has(k); });
+    const el = $("stEgg"); $("stEggR").textContent = `· 共 ${xs.length} 次`;
+    el.innerHTML = Object.entries(EGGS).map(([id, g]) => {
+      const es = xs.filter((e) => e.egg === id), by = {};
+      es.forEach((e) => { const k = devKey(e); (by[k] ||= { e, n: 0, last: 0 }).n++; by[k].last = Math.max(by[k].last, e.ms); });
+      const rows = Object.entries(by).sort((a, b) => b[1].last - a[1].last).map(([k, v]) => `<div class="egg-d"><span><i style="background:${cv.col(k)}"></i>${esc(meta[k]?.name || v.e.model)}</span><span>${v.n} 次 · ${dayLabel(v.last)} ${hm(v.last)}</span></div>`).join("");
+      return `<div class="egg${es.length ? " found" : ""}"><div class="egg-h"><b>${g.name}</b><em>${es.length ? es.length + " 次" : "還沒被找到"}</em></div><small>${g.how}</small>${rows}</div>`;
+    }).join("");
+  }
   let moving = false;
   $("stMove").onclick = () => { moving = !moving; $("stMove").classList.toggle("on", moving); $("stMoveTip").hidden = !moving; draw(); };
   $("stMore").onclick = () => { showN += 50; draw(); };
@@ -841,6 +876,8 @@ function showStats() {
       else if (inW(tms(m.editedAt))) out.push({ k: "改了留言", who: m.who, t: m.text }); });
     wishes.forEach((w) => { if (inW(tms(w.at))) out.push({ k: "願望", who: w.who, t: w.text });
       if (w.done && inW(tms(w.doneAt))) out.push({ k: "打勾", who: "", t: w.text }); });
+    const k0 = devKey(s);
+    eggsAll.forEach((e) => { if (inW(e.ms) && devKey(e) === k0) out.push({ k: "彩蛋", who: "", t: EGGS[e.egg]?.name || e.egg }); });
     return out;
   }
   const setVisitGrp = async (s, g) => {
@@ -899,6 +936,7 @@ function showStats() {
     $("stFilterSum").textContent = `篩選：${rangeName} · ${GROUP_ORDER.filter((g) => gOn.has(g)).map((g) => GROUPS[g].name).join("、") || "沒有選分組"}`;
 
     drawCmp(from, to);
+    drawEggs(from, to, cv);
     // 最近一次
     const last = ss[0];
     $("stHero").innerHTML = last ? `<small>最近一次來看</small><b></b><span></span>` : `<small>這段時間</small><b>還沒有人來看</b>`;
@@ -968,6 +1006,7 @@ function showStats() {
   onSnapshot(query(collection(db, "visits"), orderBy("at", "desc"), limit(3000)), (snap) => {
     const docs = []; snap.forEach((d) => docs.push(d)); all = sessions(docs); draw();
   }, () => { box.querySelector(".sum").textContent = "讀不到資料，檢查一下 Firebase 規則。"; });
+  onSnapshot(query(collection(db, "eggs"), orderBy("at", "desc"), limit(3000)), (snap) => { eggsAll = []; snap.forEach((d) => { const v = d.data(); eggsAll.push({ ...v, id: d.id, ms: v.at ? v.at.toDate().getTime() : Date.now() }); }); draw(); }, () => {});
   onSnapshot(collection(db, "devnames"), (snap) => { meta = {}; snap.forEach((d) => { meta[d.id] = d.data(); }); draw(); }, () => {});
   // 留言和願望（用這支手機記住的密碼去讀）
   // 這支手機沒記住密碼（或密碼不對）時，在「每一次」上面提示輸入，不然看不出那次有沒有留言
@@ -1017,7 +1056,7 @@ const TAP_LINES = ["你又點我幹嘛", "再點下去要收費了", "今天有�
   "健身完記得吃蛋白質", "本頁面不提供地獄梗，請自備", "好啦知道你很閒", "deep talk 額度剩 1 次，請珍惜", "隨機觸發成功 🎲", "你有聽到嗎？我在叫你去睡覺", "籃球打完記得拉筋", "今天的你：看起來很會賺錢"];
 let lastLine = "";
 multiTap(document.querySelector("#topbar .tb-heart"), 3, 1500, (e) => {
-  hearts(e.clientX, e.clientY, 10); let t; do t = pickOne(TAP_LINES); while (t === lastLine); lastLine = t; eggToast(t);
+  hearts(e.clientX, e.clientY, 10); let t; do t = pickOne(TAP_LINES); while (t === lastLine); lastLine = t; eggToast(t); logEgg("heart");
 });
 // 點「在一起第幾天」：離下一個紀念日還有幾天
 function daysInfo() {
@@ -1027,7 +1066,7 @@ function daysInfo() {
   const next = marks.find((m) => m > n) || Math.ceil((n + 1) / 1000) * 1000, d = new Date(start.getTime() + (next - 1) * 864e5);
   eggToast(`今天是第 ${n} 天。再 ${next - n} 天就是第 ${next} 天（${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}）\n我們從 ${start.getFullYear()}/${start.getMonth() + 1}/${start.getDate()} 開始`, 4500);
 }
-[$("days"), $("tbDays")].forEach((el) => el.addEventListener("click", daysInfo));
+[$("days"), $("tbDays")].forEach((el) => el.addEventListener("click", () => { daysInfo(); logEgg("days"); }));
 // 留言板裡的小狗：點一下會跳、會講話
 const DOG_LINES = ["汪", "抱抱一下", "你今天很帥（狗說的）", "我只是一隻狗，不要問我", "有零食嗎", "我幫 Celine 看著你", "點我幹嘛，去點留言啊", "zzz⋯", "今天也要開心喔", "汪汪（翻譯：生日快樂）", "摸摸頭可以", "再往下滑還有"];
 document.addEventListener("click", (e) => {
@@ -1035,7 +1074,7 @@ document.addEventListener("click", (e) => {
   const i = [...document.querySelectorAll(".inline-dog")].indexOf(g);
   g.classList.remove("jump"); void g.offsetWidth; g.classList.add("jump");
   const b = document.createElement("div"); b.className = "dog-say"; b.textContent = Math.random() < .5 ? DOG_LINES[i % DOG_LINES.length] : pickOne(DOG_LINES);
-  g.appendChild(b); setTimeout(() => b.remove(), 2400);
+  g.appendChild(b); setTimeout(() => b.remove(), 2400); logEgg("dog");
 });
 // 彩帶
 function confetti(n = 70) {
@@ -1057,7 +1096,7 @@ function greet() {
     else if (d === start.getDate() && n > 1) { const mo = (now.getFullYear() - start.getFullYear()) * 12 + m - 1 - start.getMonth(); t = `今天是我們的第 ${mo} 個月 🎉`; party = true; }
   }
   if (!t && h >= 1 && h < 5) t = "這麼晚還不睡？看完就去睡喔。";
-  if (party) setTimeout(() => confetti(), 900);
+  if (party) { setTimeout(() => confetti(), 900); logEgg("special"); } else if (t) logEgg("night");
   if (t) setTimeout(() => eggToast(t, 5000), 1100);
 }
 // 停留 10 分鐘（畫面開著的時間）：狗狗出來巡邏一次
@@ -1068,7 +1107,7 @@ function greet() {
       const p = document.createElement("div"); p.className = "parade";
       p.innerHTML = [13, 26, 31, 45, 48].map((n) => `<img src="stickers/s${n}.png" alt="">`).join("");
       document.body.appendChild(p); setTimeout(() => p.remove(), 9500);
-      eggToast("看了 10 分鐘了，狗狗出來巡邏一下", 4000); }
+      eggToast("看了 10 分鐘了，狗狗出來巡邏一下", 4000); logEgg("parade"); }
   }, 5000); }
 
 

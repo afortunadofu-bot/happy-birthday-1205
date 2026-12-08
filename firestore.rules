@@ -43,6 +43,16 @@ service cloud.firestore {
         && (!("dur" in resource.data) || request.resource.data.dur >= resource.data.dur);
       allow delete: if true;
     }
+    // 彩蛋紀錄：誰在什麼時候找到哪個彩蛋
+    match /eggs/{id} {
+      allow read, delete: if true;
+      allow create: if request.resource.data.keys().hasOnly(["egg", "dev", "brand", "model", "at"])
+        && request.resource.data.egg in ["heart", "days", "dog", "parade", "night", "special"]
+        && request.resource.data.dev is string && request.resource.data.dev.size() < 20
+        && request.resource.data.brand is string && request.resource.data.brand.size() < 20
+        && request.resource.data.model is string && request.resource.data.model.size() < 60
+        && request.resource.data.at == request.time;
+    }
     // 儀表板幫裝置取的名字
     match /devnames/{id} {
       allow read: if true;
