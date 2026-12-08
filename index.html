@@ -213,6 +213,29 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #jump{z-index:10;right:24px;bottom:calc(92px + env(safe-area-inset-bottom))}
 #topbar{position:fixed;z-index:12;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 9px;background:#171513eb;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #2c2822;transform:translateY(-110%);transition:transform .35s}
 #topbar.on{transform:none}
+/* ---- 隱藏小驚喜 ---- */
+.egg-toast{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top));z-index:60;transform:translate(-50%,-20px);opacity:0;transition:all .4s;background:#efe6d2;color:#26221e;border-radius:14px;padding:10px 16px;font-size:14px;line-height:1.5;max-width:min(86vw,340px);text-align:center;white-space:pre-line;box-shadow:0 8px 24px #000a;pointer-events:none}
+.egg-toast.on{opacity:1;transform:translate(-50%,0)}
+.days,#tbDays,.head h2,.tb-heart{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.inline-dog{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.inline-dog.jump img{animation:dogjump .6s}
+@keyframes dogjump{0%,100%{transform:none}30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+.dog-say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#efe6d2;color:#26221e;font-size:13px;white-space:nowrap;padding:6px 12px;border-radius:12px;box-shadow:0 4px 12px #0009;animation:say 2.4s forwards;pointer-events:none}
+.dog-say::after{content:"";position:absolute;left:50%;top:100%;border:6px solid transparent;border-top-color:#efe6d2;transform:translateX(-50%)}
+@keyframes say{0%{opacity:0;margin-bottom:-6px}12%,80%{opacity:1;margin-bottom:6px}100%{opacity:0}}
+#letter{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:24px;animation:in .4s}
+#letter .paper{background:#f3ead8;color:#2a2622;border-radius:6px;max-width:360px;width:100%;padding:28px 24px 22px;box-shadow:0 20px 50px #000;transform:rotate(-1deg);font-size:15px;line-height:1.9;white-space:pre-line;position:relative}
+#letter .paper img{position:absolute;width:70px;right:-14px;top:-30px;transform:rotate(10deg)}
+#letter .paper b{display:block;font-family:var(--serif);font-size:13px;letter-spacing:.2em;color:#8a6a33;margin-bottom:10px}
+#letter .paper button{display:block;margin:16px auto 0;background:none;border:1px solid #2a262255;border-radius:999px;padding:5px 16px;font:inherit;font-size:13px;color:#2a2622}
+.parade{position:fixed;left:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:55;display:flex;gap:10px;pointer-events:none;animation:parade 9s linear forwards}
+.parade img{width:56px;animation:hop .5s ease-in-out infinite alternate}
+.parade img:nth-child(even){animation-delay:.25s}
+@keyframes parade{from{transform:translateX(100vw)}to{transform:translateX(-110%)}}
+@keyframes hop{to{transform:translateY(-10px)}}
+.confetti{position:fixed;top:-12px;z-index:65;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--rt))}}
+
 #topbar{background:linear-gradient(100deg,#2a2119f2 0%,#191614f0 45%,#221a1cf0 100%);overflow:hidden;box-shadow:0 6px 20px #0008}
 #topbar::before{content:"";position:absolute;left:-30px;top:-40px;width:140px;height:110px;background:radial-gradient(closest-side,#cbaa6b33,transparent);pointer-events:none}
 #topbar .tb-dog{animation:tbwig 4s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 2px 6px #0009)}
@@ -985,7 +1008,94 @@ function goAfter() {
   if (!LATER || REVERSED || $("board").classList.contains("tab-wish")) return;
   const y = $("postsSec").getBoundingClientRect().top + scrollY - 70; scrollTo(0, Math.max(0, y)); barCheck();
 }
-function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); $("jump").classList.add("on"); scrollTo(0, 0); setTimeout(goAfter, 400); }
+function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); $("jump").classList.add("on"); scrollTo(0, 0); setTimeout(goAfter, 400); greet(); }
+// ---------- 隱藏小驚喜 ----------
+let eggT;
+function eggToast(t, ms = 3200) {
+  let el = document.querySelector(".egg-toast"); if (!el) { el = document.createElement("div"); el.className = "egg-toast"; document.body.appendChild(el); }
+  el.textContent = t; el.classList.add("on"); clearTimeout(eggT); eggT = setTimeout(() => el.classList.remove("on"), ms);
+}
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+function multiTap(el, n, ms, fn) { let ts = []; el.addEventListener("click", (e) => { const now = Date.now(); ts = ts.filter((t) => now - t < ms); ts.push(now); if (ts.length >= n) { ts = []; fn(e); } }); }
+// 上方的 ♥ 連點 3 下：隨機一句話
+const TAP_LINES = ["你又點我幹嘛", "再點下去要收費了", "今天有喝水嗎", "今日運勢：適合 all in，但不是股票", "德州撲克的你：冷靜。麻將的你：⋯⋯", "This is very good, very nice.（印度腔）",
+  "健身完記得吃蛋白質", "本頁面不提供地獄梗，請自備", "好啦知道你很閒", "deep talk 額度剩 1 次，請珍惜", "隨機觸發成功 🎲", "你有聽到嗎？我在叫你去睡覺", "籃球打完記得拉筋", "今天的你：看起來很會賺錢"];
+let lastLine = "";
+multiTap(document.querySelector("#topbar .tb-heart"), 3, 1500, (e) => {
+  hearts(e.clientX, e.clientY, 10); let t; do t = pickOne(TAP_LINES); while (t === lastLine); lastLine = t; eggToast(t);
+});
+// 點「在一起第幾天」：離下一個紀念日還有幾天
+function daysInfo() {
+  if (!ANNIVERSARY) return;
+  const start = new Date(ANNIVERSARY + "T00:00:00+08:00"), n = Math.floor((Date.now() - start) / 864e5) + 1;
+  const marks = [100, 200, 250, 300, 365, 400, 500, 600, 700, 730, 800, 900, 1000, 1095, 1500, 2000];
+  const next = marks.find((m) => m > n) || Math.ceil((n + 1) / 1000) * 1000, d = new Date(start.getTime() + (next - 1) * 864e5);
+  eggToast(`今天是第 ${n} 天。再 ${next - n} 天就是第 ${next} 天（${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}）\n我們從 ${start.getFullYear()}/${start.getMonth() + 1}/${start.getDate()} 開始`, 4500);
+}
+[$("days"), $("tbDays")].forEach((el) => el.addEventListener("click", daysInfo));
+// 留言板裡的小狗：點一下會跳、會講話
+const DOG_LINES = ["汪", "抱抱一下", "你今天很帥（狗說的）", "我只是一隻狗，不要問我", "有零食嗎", "我幫 Celine 看著你", "點我幹嘛，去點留言啊", "zzz⋯", "今天也要開心喔", "汪汪（翻譯：生日快樂）", "摸摸頭可以", "再往下滑還有"];
+document.addEventListener("click", (e) => {
+  const g = e.target.closest(".inline-dog"); if (!g || g.querySelector(".dog-say")) return;
+  const i = [...document.querySelectorAll(".inline-dog")].indexOf(g);
+  g.classList.remove("jump"); void g.offsetWidth; g.classList.add("jump");
+  const b = document.createElement("div"); b.className = "dog-say"; b.textContent = Math.random() < .5 ? DOG_LINES[i % DOG_LINES.length] : pickOne(DOG_LINES);
+  g.appendChild(b); setTimeout(() => b.remove(), 2400);
+});
+// 「Ian」連點 7 下：藏起來的信
+const LETTER = `找到了。
+
+這張是藏起來的，因為有些話放在大家都看得到的地方，會有點不好意思。
+
+謝謝你這一年很認真地過日子，也很認真地對我。你講創業、看盤、半夜跟我 deep talk 的樣子，我都很喜歡。
+
+我們很多地方不一樣，有時候會卡住。但每次都能把話說開，我覺得這是我們最厲害的地方。
+
+明年生日，也要在這裡找到我。
+
+— Celine`;
+multiTap(document.querySelector("#board .head h2"), 7, 3000, () => {
+  if ($("letter")) return;
+  const o = document.createElement("div"); o.id = "letter";
+  o.innerHTML = `<div class="paper"><img src="stickers/s26.png" alt=""><b>SECRET</b><div></div><button>收好了</button></div>`;
+  o.querySelector(".paper div").textContent = LETTER;
+  o.onclick = (e) => { if (e.target === o || e.target.tagName === "BUTTON") o.remove(); };
+  document.body.appendChild(o);
+});
+// 彩帶
+function confetti(n = 70) {
+  for (let i = 0; i < n; i++) { const c = document.createElement("div"); c.className = "confetti";
+    c.style.cssText = `left:${Math.random() * 100}vw;background:${["#ec9c94", "#cbaa6b", "#efe6d2", "#7fa7d8", "#9fc79a"][i % 5]};--dx:${(Math.random() - .5) * 120}px;--rt:${Math.random() * 720}deg;animation-duration:${2.6 + Math.random() * 2}s;animation-delay:${Math.random() * .8}s`;
+    document.body.appendChild(c); setTimeout(() => c.remove(), 5500); }
+}
+// 打開留言板時：特別的日子、半夜
+let greeted = false;
+function greet() {
+  if (greeted) return; greeted = true;
+  const now = new Date(), h = now.getHours(), m = now.getMonth() + 1, d = now.getDate();
+  let t = "", party = false;
+  if (ANNIVERSARY) {
+    const start = new Date(ANNIVERSARY + "T00:00:00+08:00"), n = Math.floor((now - start) / 864e5) + 1;
+    if (m === 12 && d === 5) { t = "生日快樂，Ian 🎂"; party = true; }
+    else if (m === start.getMonth() + 1 && d === start.getDate() && n > 1) { t = `在一起 ${now.getFullYear() - start.getFullYear()} 週年快樂 🎉`; party = true; }
+    else if (n % 100 === 0 || [250, 365, 730, 1095].includes(n)) { t = `今天是我們在一起的第 ${n} 天 🎉`; party = true; }
+    else if (d === start.getDate() && n > 1) { const mo = (now.getFullYear() - start.getFullYear()) * 12 + m - 1 - start.getMonth(); t = `今天是我們的第 ${mo} 個月 🎉`; party = true; }
+  }
+  if (!t && h >= 1 && h < 5) t = "這麼晚還不睡？看完就去睡喔。";
+  if (party) setTimeout(() => confetti(), 900);
+  if (t) setTimeout(() => eggToast(t, 5000), 1100);
+}
+// 停留 10 分鐘（畫面開著的時間）：狗狗出來巡邏一次
+{ let seen = 0, done = false;
+  setInterval(() => {
+    if (done || document.hidden || !$("board").classList.contains("on")) return;
+    if ((seen += 5) >= 600) { done = true;
+      const p = document.createElement("div"); p.className = "parade";
+      p.innerHTML = [13, 26, 31, 45, 48].map((n) => `<img src="stickers/s${n}.png" alt="">`).join("");
+      document.body.appendChild(p); setTimeout(() => p.remove(), 9500);
+      eggToast("看了 10 分鐘了，狗狗出來巡邏一下", 4000); }
+  }, 5000); }
+
 
 $("filmAgain").onclick = () => $("replay").onclick();
 $("tbFilm").onclick = () => $("replay").onclick();
