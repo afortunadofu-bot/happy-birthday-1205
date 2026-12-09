@@ -1162,7 +1162,6 @@ function confetti(n = 70) {
 let greeted = false;
 function greet() {
   if (greeted) return; greeted = true;
-  if (!store.get("c-tip")) { store.set("c-tip", "1"); setTimeout(() => eggToast("小提示：這一頁藏了一些小驚喜。\n小狗、愛心、天數、留言卡⋯⋯到處點點看。", 12000), 5000); }
   const now = new Date(), h = now.getHours(), m = now.getMonth() + 1, d = now.getDate();
   let t = "", party = false;
   if (ANNIVERSARY) {
