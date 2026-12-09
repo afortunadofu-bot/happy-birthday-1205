@@ -46,11 +46,12 @@ service cloud.firestore {
     // 彩蛋紀錄：誰在什麼時候找到哪個彩蛋
     match /eggs/{id} {
       allow read, delete: if true;
-      allow create: if request.resource.data.keys().hasOnly(["egg", "dev", "brand", "model", "at"])
-        && request.resource.data.egg in ["heart", "days", "dog", "parade", "night", "special", "again"]
+      allow create: if request.resource.data.keys().hasOnly(["egg", "dev", "brand", "model", "detail", "at"])
+        && request.resource.data.egg in ["heart", "days", "dog", "parade", "night", "special", "again", "fly", "card"]
         && request.resource.data.dev is string && request.resource.data.dev.size() < 20
         && request.resource.data.brand is string && request.resource.data.brand.size() < 20
         && request.resource.data.model is string && request.resource.data.model.size() < 60
+        && (!("detail" in request.resource.data) || (request.resource.data.detail is string && request.resource.data.detail.size() <= 80))
         && request.resource.data.at == request.time;
     }
     // 儀表板幫裝置取的名字
