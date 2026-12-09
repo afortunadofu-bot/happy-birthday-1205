@@ -332,6 +332,10 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 .tabs{display:flex;justify-content:center;margin:-22px auto 34px;background:#1b1917;border:1px solid #3a342c;border-radius:999px;padding:4px;width:max-content}
 .tabs button{background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:8px 18px;border-radius:999px;transition:all .3s}
 .tabs button.on{background:var(--cream);color:var(--ink)}
+/* 主分頁：跟上方列一樣的極簡底線樣式 */
+.tabs{background:none;border:0;border-bottom:1px solid #ffffff14;border-radius:0;padding:0;gap:28px}
+.tabs button{border-radius:0;padding:10px 2px 12px;letter-spacing:.14em;box-shadow:inset 0 -2px 0 transparent}
+.tabs button.on{background:none;color:var(--cream);box-shadow:inset 0 -2px 0 var(--cream)}
 main.tab-wish .filter,main.tab-wish #feed,main.tab-wish #end,main.tab-wish .replay,main.tab-wish #postsSec{display:none!important}
 #wishSec{display:none}
 main.tab-wish #wishSec{display:block;animation:in .5s}
