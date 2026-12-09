@@ -635,6 +635,7 @@ const EGGS = {
   days:    { name: "下一個紀念日", how: "點「在一起第幾天」" },
   dog:     { name: "會講話的小狗", how: "點留言板裡的小狗" },
   parade:  { name: "狗狗散步", how: "畫面開著滿 2 分鐘、5 分鐘各一次" },
+  again:   { name: "今天又來了", how: "同一台裝置一天內第二次打開" },
   night:   { name: "半夜叫你睡", how: "1～5 點打開" },
   special: { name: "紀念日彩帶", how: "生日、週年、滿月、整百天打開" },
 };
@@ -1042,7 +1043,7 @@ function goAfter() {
   if (!LATER || REVERSED || $("board").classList.contains("tab-wish")) return;
   const y = $("postsSec").getBoundingClientRect().top + scrollY - 70; scrollTo(0, Math.max(0, y)); barCheck();
 }
-function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); $("jump").classList.add("on"); scrollTo(0, 0); setTimeout(goAfter, 400); greet(); }
+function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); $("jump").classList.add("on"); scrollTo(0, 0); setTimeout(goAfter, 400); greet(); againToday(); }
 // ---------- 隱藏小驚喜 ----------
 let eggT;
 function eggToast(t, ms = 3200) {
@@ -1099,6 +1100,22 @@ function greet() {
   if (party) { setTimeout(() => confetti(), 900); logEgg("special"); } else if (t) logEgg("night");
   if (t) setTimeout(() => eggToast(t, 5000), 1100);
 }
+function dogWalk(nums) {
+  nums ||= Array.from({ length: 48 }, (_, i) => i + 1).sort(() => Math.random() - .5).slice(0, 9);
+  const p = document.createElement("div"); p.className = "parade";
+  p.innerHTML = nums.map((n) => `<img src="stickers/s${String(n).padStart(2, "0")}.png" alt="">`).join("");
+  document.body.appendChild(p); setTimeout(() => p.remove(), 13500);
+}
+// 同一台裝置一天內第二次打開（隔 3 分鐘以上才算另一次）：狗狗出來迎接
+function againToday() {
+  const today = new Date().toDateString(); let o = {}; try { o = JSON.parse(store.get("c-opens") || "{}"); } catch {}
+  if (o.d !== today) o = { d: today, n: 0, t: 0 };
+  if (Date.now() - o.t < SAME_VISIT_MS) { o.t = Date.now(); store.set("c-opens", JSON.stringify(o)); return false; }
+  o.n++; o.t = Date.now(); store.set("c-opens", JSON.stringify(o));
+  if (o.n !== 2) return false;
+  setTimeout(() => { dogWalk(); eggToast("今天第二次來看了欸，狗狗出來迎接你", 4000); logEgg("again"); }, 1500);
+  return true;
+}
 // 停留 2 分鐘：狗狗出來散步；5 分鐘：換一批新的狗狗（畫面開著的時間）
 { let seen = 0, step = 0;
   const shows = [{ at: 120, t: "看了 2 分鐘了，狗狗出來散步一下" }, { at: 300, t: "5 分鐘了！換新的狗狗出來" }];
@@ -1106,10 +1123,7 @@ function greet() {
   setInterval(() => {
     if (step >= shows.length || document.hidden || !$("board").classList.contains("on")) return;
     if ((seen += 5) >= shows[step].at) {
-      const p = document.createElement("div"); p.className = "parade";
-      p.innerHTML = order.slice(step * 9, step * 9 + 9).map((n) => `<img src="stickers/s${String(n).padStart(2, "0")}.png" alt="">`).join("");
-      document.body.appendChild(p); setTimeout(() => p.remove(), 13500);
-      eggToast(shows[step].t, 4000); logEgg("parade"); step++;
+      dogWalk(order.slice(step * 9, step * 9 + 9)); eggToast(shows[step].t, 4000); logEgg("parade"); step++;
     }
   }, 5000); }
 

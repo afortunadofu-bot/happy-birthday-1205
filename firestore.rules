@@ -47,7 +47,7 @@ service cloud.firestore {
     match /eggs/{id} {
       allow read, delete: if true;
       allow create: if request.resource.data.keys().hasOnly(["egg", "dev", "brand", "model", "at"])
-        && request.resource.data.egg in ["heart", "days", "dog", "parade", "night", "special"]
+        && request.resource.data.egg in ["heart", "days", "dog", "parade", "night", "special", "again"]
         && request.resource.data.dev is string && request.resource.data.dev.size() < 20
         && request.resource.data.brand is string && request.resource.data.brand.size() < 20
         && request.resource.data.model is string && request.resource.data.model.size() < 60
