@@ -1108,6 +1108,7 @@ function goAfter() {
 }
 function openBoard() { $("board").classList.add("on"); $("fab").classList.add("on"); $("jump").classList.add("on"); scrollTo(0, 0); setTimeout(goAfter, 400); greet(); againToday(); }
 // ---------- 隱藏小驚喜 ----------
+const HAPPY = [1, 2, 3, 4, 5, 11, 12, 13, 14, 17, 18, 20, 22, 26, 27, 28, 29, 31, 38, 39, 40, 41, 42, 44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58];
 let eggT;
 function eggToast(t, ms = 10000) {
   let el = document.querySelector(".egg-toast"); if (!el) { el = document.createElement("div"); el.className = "egg-toast"; document.body.appendChild(el); el.onclick = () => el.classList.remove("on"); }
@@ -1150,7 +1151,7 @@ document.addEventListener("click", (e) => {
     const now = Date.now();
     if (lastTap.el === n && now - lastTap.t < 400) {
       lastTap = { t: 0, el: null }; hearts(e.clientX, e.clientY, 8);
-      const p = document.createElement("img"); p.className = "peek"; p.src = `stickers/s${String(1 + Math.floor(Math.random() * 48)).padStart(2, "0")}.png`; p.alt = "";
+      const p = document.createElement("img"); p.className = "peek"; p.src = `stickers/s${String(pickOne(HAPPY)).padStart(2, "0")}.png`; p.alt = "";
       p.style.setProperty("--side", Math.random() < .5 ? "-1" : "1"); n.appendChild(p); setTimeout(() => p.remove(), 4200);
       const say = pickOne(["被你找到了", "這則你看了好多次欸", "嘿嘿", "我躲在這裡很久了", "按讚 👍", "再點兩下也可以喔"]);
       setTimeout(() => bubbleAt(e.clientX, e.clientY - 40, say), 300); logEgg("card", say);
@@ -1182,7 +1183,7 @@ function greet() {
 // 狗狗派對：一群狗在畫面上亂飛，會撞牆反彈；可以用手指拖、甩，點一下會講話；20 秒後自己散場（或按「收起狗狗」）
 function dogParty(n = 9, nums) {
   document.querySelector(".dogs")?.remove();
-  nums ||= Array.from({ length: 48 }, (_, i) => i + 1).sort(() => Math.random() - .5).slice(0, n);
+  nums ||= [...HAPPY].sort(() => Math.random() - .5).slice(0, n);
   const layer = document.createElement("div"); layer.className = "dogs";
   const close = document.createElement("button"); close.className = "dogs-x"; close.textContent = "收起狗狗 ✕"; layer.appendChild(close);
   document.body.appendChild(layer);
@@ -1244,7 +1245,7 @@ function againToday() {
 // 停留 2 分鐘：狗狗出來散步；5 分鐘：換一批新的狗狗（畫面開著的時間）
 { let seen = 0, step = 0;
   const shows = [{ at: 120, t: "看了 2 分鐘了，狗狗出來散步一下" }, { at: 300, t: "5 分鐘了！換新的狗狗出來" }];
-  const order = Array.from({ length: 48 }, (_, i) => i + 1).sort(() => Math.random() - .5);   // 兩批不重複
+  const order = [...HAPPY].sort(() => Math.random() - .5);   // 兩批不重複
   setInterval(() => {
     if (step >= shows.length || document.hidden || !$("board").classList.contains("on")) return;
     if ((seen += 5) >= shows[step].at) {
@@ -1266,7 +1267,8 @@ const io = new IntersectionObserver((es) => es.forEach(e => {
   e.target.classList.add("in"); io.unobserve(e.target);
   if (e.target.id === "end") { const r = e.target.getBoundingClientRect(); hearts(innerWidth / 2, r.top + 40, 16); }
 }), { threshold: .25 });
-const dogOrder = [14, 27, 11, 33, 2, 40, 20, 29, 8, 45, 22, 36, 1, 31, 15, 43, 12, 25, 6, 38, 4, 47, 19, 34];
+// 只用看起來開心的狗（s49～s58 是 Baby Maltese 2）
+const dogOrder = [14, 52, 27, 11, 49, 2, 40, 55, 20, 29, 53, 45, 22, 57, 1, 31, 50, 12, 38, 54, 4, 47, 58, 41, 56, 13, 51, 44];
 let editing = null;
 
 let filter = "";
