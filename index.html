@@ -1363,7 +1363,7 @@ document.querySelectorAll(".tabs button, .tb-tabs button").forEach(b => b.onclic
 });
 // 許願清單最下面：再許一個願（捲回輸入框）、點小狗會講話
 $("wishMore").onclick = () => { const t = $("wishText"); scrollTo({ top: t.getBoundingClientRect().top + scrollY - 160, behavior: "smooth" }); setTimeout(() => t.focus(), 450); };
-{ const FOOT = ["還有什麼想一起做的？", "下一個願望是什麼呢", "一起做到的每一件都算數", "慢慢來，我們有很多時間"]; let k = 0;
+{ const FOOT = ["還有什麼想一起做的？", "下一個願望是什麼呢", "慢慢來，我們有很多時間"]; let k = 0;
   document.querySelector(".wish-foot img").onclick = (e) => { k = (k + 1) % FOOT.length; $("wishFootT").textContent = FOOT[k]; hearts(e.clientX, e.clientY, 6); }; }
 const wapi = {
   listen: (ok) => onSnapshot(query(collection(db, "boards", col.parent.id, "wishes"), orderBy("at", "asc")), ok, () => {}),
