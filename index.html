@@ -185,6 +185,19 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats .egg-ts>small,#stats .egg-ds>small{font-size:11px;color:var(--gold);letter-spacing:.05em}
 #stats .egg-t{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-top:1px dashed #2a2520}
 #stats .egg-t span{color:var(--cream)}#stats .egg-t b{color:var(--gold);font-weight:400;white-space:nowrap}
+#stats section > h4{cursor:pointer;display:flex;align-items:baseline;gap:6px;user-select:none}
+#stats section > h4::after{content:"收起 ▴";margin-left:auto;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:.05em}
+#stats section.fold > h4::after{content:"展開 ▾"}
+#stats section.fold > :not(h4){display:none!important}
+#stats section.fold{padding-bottom:4px}
+#stats .mb-t{flex-wrap:wrap}#stats .mb-t .acts{width:100%;margin-top:6px}#stats .mb-t .acts select{flex:1}
+#stats .mb-v{margin-top:8px}
+#stats .mb-v summary{font-size:12px;color:var(--gold);cursor:pointer;list-style:none}
+#stats .mb-v summary::after{content:" ▾"}#stats .mb-v[open] summary::after{content:" ▴"}
+#stats .mb-v ol{list-style:none;padding:0;margin:6px 0 0}
+#stats .mb-v li{display:block!important;border:0!important;border-top:1px dashed #2a2520!important;padding:6px 0!important;font-size:12px;background:none!important;margin:0!important}
+#stats .mb-v li b{font-weight:400;color:var(--cream)}#stats .mb-v li span{color:var(--muted);margin-left:8px}
+#stats .mb-v li em{display:block;font-style:normal;color:#f2cf94;font-size:11px;margin-top:2px}
 #stats .st-need{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#2a1f1d;border:1px solid #6b3a35;border-radius:10px;padding:8px 10px;font-size:12px;color:#ec9c94;margin-bottom:8px}
 #stats .st-need button{flex:none;background:var(--pink);color:#2a2622;border:0;border-radius:999px;padding:5px 12px;font:inherit;font-size:12px}
 #stats #stList li.has-add{background:#1f1913;border-color:#4a3d2e}
@@ -696,19 +709,19 @@ async function trackViews() {
 
 // ---------- 彩蛋紀錄 ----------
 const EGGS = {
-  heart:   { name: "♥ 隨機一句話", how: "上方 ♥ 連點 3 下" },
-  days:    { name: "下一個紀念日", how: "點「在一起第幾天」" },
-  dog:     { name: "會講話的小狗", how: "點留言板裡的小狗" },
-  parade:  { name: "狗狗出來玩", how: "畫面開著滿 2 分鐘、5 分鐘各一次" },
-  again:   { name: "今天又來了", how: "同一台裝置一天內第二次打開" },
-  fly:     { name: "玩飛來飛去的狗", how: "狗狗跑出來時，點牠或把牠甩出去" },
-  card:    { name: "留言卡探頭狗", how: "任何一張留言卡連點兩下" },
-  night:   { name: "半夜叫你睡", how: "1～5 點打開" },
-  special: { name: "紀念日彩帶", how: "生日、週年、滿月、整百天打開" },
+  heart:   { name: "♥ 隨機一句話", how: "往下滑出現上方固定列後，2 秒內連點列上的 ♥ 三下，會跳出一句隨機的話" },
+  days:    { name: "下一個紀念日", how: "點標題下或上方列的「在一起第 N 天」，顯示離下一個整數天紀念日還有幾天" },
+  dog:     { name: "會講話的小狗", how: "點留言板或「生日之後」裡夾在留言中間的小狗，小狗會跳一下並講一句話" },
+  parade:  { name: "狗狗出來玩", how: "同一次打開、畫面亮著累積滿 2 分鐘出現一次，滿 5 分鐘再出現一批不同的狗（切走或鎖螢幕不算時間）" },
+  again:   { name: "今天又來了", how: "同一台裝置同一天第 2 次打開（和上一次隔 3 分鐘以上才算），狗狗出來迎接" },
+  fly:     { name: "玩飛來飛去的狗", how: "狗狗在畫面上飛的時候，點一下狗（會講話）或用手指把狗甩出去" },
+  card:    { name: "留言卡探頭狗", how: "任何一張留言卡在 0.4 秒內連點兩下，卡片旁邊會探出一隻狗" },
+  night:   { name: "半夜叫你睡", how: "凌晨 1:00～4:59 打開網頁進到留言板時（同一次只跳一次）" },
+  special: { name: "紀念日彩帶", how: "在 12/5 生日、5/1 交往週年、每月 1 號、在一起第 100／200／250／365… 天當天打開，會撒彩帶＋狗狗" },
 };
 let eggDev = null;
 async function logEgg(egg, detail = "") {
-  if (DEMO || store.get("c-me") === "1") return;
+  if (DEMO || IS_TEST || store.get("c-me") === "1") return;   // 本機預覽／測試不記彩蛋
   try { eggDev ||= await detectDevice(); const d = { ...eggDev }; if (IS_TEST) d.brand = "測試";
     await addDoc(collection(db, "eggs"), { egg, dev: devId(), brand: d.brand, model: d.model, ...(detail ? { detail: String(detail).slice(0, 70) } : {}), at: serverTimestamp() }); } catch {}
 }
@@ -866,6 +879,11 @@ function showStats() {
     <section class="st-set"><h4>設定</h4><button class="st-me"></button>
     <p class="st-note">3 分鐘內重開算同一次。停留時間只算畫面開著的時候。「這次做了什麼」是看那段時間裡新增或修改的留言和願望。iPhone 和電腦不會告訴網頁確切型號，每台裝置有自己的代號，取個名字就分得出來；12/7 以前的舊紀錄沒有代號，只能照型號分。刪掉的紀錄救不回來。</p></section>`;
   document.body.appendChild(box); box.appendChild(jumpButtons(box));
+  // 每個區塊點標題可以收起來／打開（記在這支手機）
+  { let fold = {}; try { fold = JSON.parse(store.get("c-st-fold") || "{}"); } catch {}
+    box.querySelectorAll("section > h4").forEach((h) => { const key = h.firstChild.textContent.trim(), sec = h.parentElement;
+      if (fold[key]) sec.classList.add("fold");
+      h.onclick = () => { sec.classList.toggle("fold"); fold[key] = sec.classList.contains("fold"); store.set("c-st-fold", JSON.stringify(fold)); }; }); }
   box.querySelector(".st-x").onclick = () => box.remove();
   const me = box.querySelector(".st-me"), meText = () => me.textContent = store.get("c-me") === "1" ? "這台裝置目前不記錄（點一下恢復記錄）" : "這台是我的，不要記錄";
   meText(); me.onclick = () => { store.set("c-me", store.get("c-me") === "1" ? "" : "1"); meText(); };
@@ -1070,6 +1088,14 @@ function showStats() {
         if (confirm(`把「${label(v.s)}」併進「${cv.name(t)}」？（之後可以在那台選「拆開」）`)) mergeTo(k, t); else e.target.value = ""; };
       r.querySelector(".pen").onclick = () => { const n = prompt("幫這台裝置取個名字（例如「Ian 的 iPhone」，留空就是刪掉名字）", meta[k]?.name || ""); if (n !== null) saveMeta(k, { name: n.trim().slice(0, 30) }); };
       r.querySelector(".bin").onclick = () => { const ids = all.filter((s) => devKey(s) === k).flatMap((s) => s.ids); del(ids, `「${label(v.s)}」的全部 ${ids.length} 筆紀錄`); };
+      const vs = all.filter((s) => devKey(s) === k && s.ms >= from && s.ms <= to);
+      if (vs.length) { const dd = document.createElement("details"); dd.className = "mb-v";
+        dd.innerHTML = `<summary>看這台每一次（${vs.length}）</summary><ol></ol>`; const ol = dd.querySelector("ol");
+        vs.slice(0, 100).forEach((s) => { const li = document.createElement("li"), dw = didWhat(s);
+          li.innerHTML = `<b>${dayLabel(s.ms)} ${hm(s.ms)}</b><span>${s.dur ? "停留 " + dur(s.dur) : "停留 —"}${s.n > 1 ? " · 合併 " + s.n + " 筆" : ""}</span>`;
+          dw.forEach((x) => { const e = document.createElement("em"); e.textContent = `${x.k}${x.who ? "（" + (x.who === "ian" ? "Ian" : "Celine") + "）" : ""}：${x.t.length > 30 ? x.t.slice(0, 30) + "…" : x.t}`; li.appendChild(e); });
+          ol.appendChild(li); });
+        r.appendChild(dd); }
       mEl.appendChild(r); });
   }
   const r0 = store.get("c-st-range"); setRange(r0 === null ? 0 : +r0);
@@ -1189,7 +1215,7 @@ function greet() {
 // 狗狗派對：一群狗在畫面上亂飛，會撞牆反彈；可以用手指拖、甩，點一下會講話；20 秒後自己散場（或按「收起狗狗」）
 function dogParty(n = 9, nums) {
   document.querySelector(".dogs")?.remove();
-  nums ||= [...HAPPY].sort(() => Math.random() - .5).slice(0, n);
+  nums ||= freshDogs(n);
   const layer = document.createElement("div"); layer.className = "dogs";
   const close = document.createElement("button"); close.className = "dogs-x"; close.textContent = "收起狗狗 ✕"; layer.appendChild(close);
   document.body.appendChild(layer);
@@ -1197,8 +1223,8 @@ function dogParty(n = 9, nums) {
   const dogs = nums.map((num, i) => {
     const el = document.createElement("img"); el.src = `stickers/s${String(num).padStart(2, "0")}.png`; el.alt = ""; el.draggable = false;
     el.style.width = size + "px"; layer.appendChild(el);
-    const sp = 1.6 + Math.random() * 2.2, ang = Math.random() * Math.PI * 2;
-    return { el, x: Math.random() * (W() - size), y: H() * .2 + Math.random() * H() * .55, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 0, vr: (Math.random() - .5) * 3, drag: null };
+    const sp = .5 + Math.random() * .8, ang = Math.random() * Math.PI * 2;
+    return { el, x: Math.random() * (W() - size), y: H() * .2 + Math.random() * H() * .55, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 0, vr: (Math.random() - .5) * 1.2, drag: null };
   });
   let alive = true, t0 = performance.now();
   const step = () => {
@@ -1209,7 +1235,7 @@ function dogParty(n = 9, nums) {
         const w = d.el.offsetWidth, h = d.el.offsetHeight || w;
         if (d.x < 0) { d.x = 0; d.vx = Math.abs(d.vx); } if (d.x > W() - w) { d.x = W() - w; d.vx = -Math.abs(d.vx); }
         if (d.y < 60) { d.y = 60; d.vy = Math.abs(d.vy); } if (d.y > H() - h - 10) { d.y = H() - h - 10; d.vy = -Math.abs(d.vy); }
-        if (Math.hypot(d.vx, d.vy) < 1.2) { d.vx *= 1.05; d.vy *= 1.05; }
+        const v = Math.hypot(d.vx, d.vy); if (v < .45) { d.vx *= 1.04; d.vy *= 1.04; } else if (v > 1.6) { d.vx *= .97; d.vy *= .97; }
       }
       d.el.style.transform = `translate(${d.x}px,${d.y}px) rotate(${d.r}deg)`;
     });
@@ -1237,6 +1263,12 @@ function bubbleAt(x, y, t) {
   document.querySelectorAll(".dog-say.free").forEach((x) => x.remove());
   document.body.appendChild(b); b.onclick = () => b.remove(); setTimeout(() => b.remove(), 8000);
 }
+// 每次出來的狗不重複：記住最近出現過的，優先挑還沒出現的
+function freshDogs(n) {
+  let seen = []; try { seen = JSON.parse(store.get("c-dogs-seen") || "[]"); } catch {}
+  let pool = HAPPY.filter((x) => !seen.includes(x)); if (pool.length < n) { seen = []; pool = [...HAPPY]; }
+  const pick = pool.sort(() => Math.random() - .5).slice(0, n); store.set("c-dogs-seen", JSON.stringify([...seen, ...pick])); return pick;
+}
 const dogWalk = (nums) => dogParty(nums ? nums.length : 9, nums);
 // 同一台裝置一天內第二次打開（隔 3 分鐘以上才算另一次）：狗狗出來迎接
 function againToday() {
@@ -1251,11 +1283,11 @@ function againToday() {
 // 停留 2 分鐘：狗狗出來散步；5 分鐘：換一批新的狗狗（畫面開著的時間）
 { let seen = 0, step = 0;
   const shows = [{ at: 120, t: "看了 2 分鐘了，狗狗出來散步一下" }, { at: 300, t: "5 分鐘了！換新的狗狗出來" }];
-  const order = [...HAPPY].sort(() => Math.random() - .5);   // 兩批不重複
+  const order = [];   // 兩批不重複（用 freshDogs 挑）
   setInterval(() => {
     if (step >= shows.length || document.hidden || !$("board").classList.contains("on")) return;
     if ((seen += 5) >= shows[step].at) {
-      dogWalk(order.slice(step * 9, step * 9 + 9)); eggToast(shows[step].t, 6000); logEgg("parade", shows[step].at / 60 + " 分鐘"); step++;
+      dogWalk(freshDogs(9)); eggToast(shows[step].t, 6000); logEgg("parade", shows[step].at / 60 + " 分鐘"); step++;
     }
   }, 5000); }
 
