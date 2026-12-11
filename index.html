@@ -190,6 +190,10 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 #stats section.fold > h4::after{content:"展開 ▾"}
 #stats section.fold > :not(h4){display:none!important}
 #stats section.fold{padding-bottom:4px}
+#stats .day-h{cursor:pointer;user-select:none}#stats .day-h::after{content:" ▴";color:var(--muted)}#stats .day-h.fold::after{content:" ▾ 展開"}
+#stats #stList ul.fold{display:none}
+#stats #stList li.has-add{cursor:pointer}#stats #stList li.has-add .adds{display:none}#stats #stList li.has-add.open .adds{display:flex}
+#stats #stList li.has-add .add-badge::after{content:" ▾"}#stats #stList li.has-add.open .add-badge::after{content:" ▴"}
 #stats .mb-t{flex-wrap:wrap}#stats .mb-t .acts{width:100%;margin-top:6px}#stats .mb-t .acts select{flex:1}
 #stats .mb-v{margin-top:8px}
 #stats .mb-v summary{font-size:12px;color:var(--gold);cursor:pointer;list-style:none}
@@ -938,6 +942,7 @@ function showStats() {
       return `<div class="egg${es.length ? " found" : ""}"><div class="egg-h"><b>${g.name}</b><em>${es.length ? es.length + " 次" : "還沒被找到"}</em></div><small>${g.how}</small>${dRows ? `<div class="egg-ts"><small>觸發了什麼</small>${dRows}</div>` : ""}${rows ? `<div class="egg-ds"><small>哪台裝置</small>${rows}</div>` : ""}</div>`;
     }).join("");
   }
+  const foldDays = new Set(), openVisits = new Set();
   let moving = false;
   $("stMove").onclick = () => { moving = !moving; $("stMove").classList.toggle("on", moving); $("stMoveTip").hidden = !moving; draw(); };
   $("stMore").onclick = () => { showN += 50; draw(); };
@@ -1043,6 +1048,8 @@ function showStats() {
         curDay = dl; const sameDay = ss.filter((x) => dayLabel(x.ms) === dl), dsum = sameDay.reduce((a, x) => a + x.dur, 0);
         const h = document.createElement("div"); h.className = "day-h"; h.textContent = `${dl}　${sameDay.length} 次${dsum ? " · " + dur(dsum) : ""}`;
         list.appendChild(h); ul = document.createElement("ul"); list.appendChild(ul);
+        const dayKey = dl, theUl = ul; if (foldDays.has(dayKey)) { h.classList.add("fold"); theUl.classList.add("fold"); }
+        h.onclick = () => { const on = !foldDays.has(dayKey); on ? foldDays.add(dayKey) : foldDays.delete(dayKey); h.classList.toggle("fold", on); theUl.classList.toggle("fold", on); };
       }
       const k = devKey(s), li = document.createElement("li");
       li.innerHTML = `<span class="t">${hm(s.ms)}</span><div class="who"><div class="nm"><i style="background:${cv.col(k)}"></i><span></span></div><div class="meta"><select class="vg" aria-label="這筆的分組"></select><small></small></div><div class="adds"></div></div><span class="d">${s.durSet || s.dur ? dur(s.dur) : ""}</span><button class="x" aria-label="刪掉這筆">✕</button>`;
@@ -1056,6 +1063,8 @@ function showStats() {
       if (did.length) { li.classList.add("has-add"); const bd = document.createElement("span"); bd.className = "add-badge"; bd.textContent = `✎ ${did.length}`; li.querySelector(".nm").appendChild(bd); }
       did.forEach((d) => { const t = document.createElement("span"); t.className = "add"; t.textContent = `${d.k}${d.who ? "（" + (d.who === "ian" ? "Ian" : "Celine") + "）" : ""}：${d.t.length > 18 ? d.t.slice(0, 18) + "…" : d.t}`; ad.appendChild(t); });
       li.querySelector(".x").onclick = () => del(s.ids, `${dl} ${hm(s.ms)} 這一筆`);
+      if (did.length) { const key = s.ids[0]; if (openVisits.has(key)) li.classList.add("open");
+        li.addEventListener("click", (e) => { if (e.target.closest("button,select")) return; li.classList.toggle("open"); li.classList.contains("open") ? openVisits.add(key) : openVisits.delete(key); }); }
       ul.appendChild(li);
     });
     $("stMore").style.display = ss.length > showN ? "" : "none"; $("stMore").textContent = `再顯示 ${Math.min(50, ss.length - showN)} 次（還有 ${ss.length - showN} 次）`;
@@ -1090,7 +1099,7 @@ function showStats() {
       r.querySelector(".bin").onclick = () => { const ids = all.filter((s) => devKey(s) === k).flatMap((s) => s.ids); del(ids, `「${label(v.s)}」的全部 ${ids.length} 筆紀錄`); };
       const vs = all.filter((s) => devKey(s) === k && s.ms >= from && s.ms <= to);
       if (vs.length) { const dd = document.createElement("details"); dd.className = "mb-v";
-        dd.innerHTML = `<summary>看這台每一次（${vs.length}）</summary><ol></ol>`; const ol = dd.querySelector("ol");
+        dd.innerHTML = `<summary>看這台每一次（${vs.length}，由近到遠）</summary><ol></ol>`; const ol = dd.querySelector("ol");
         vs.slice(0, 100).forEach((s) => { const li = document.createElement("li"), dw = didWhat(s);
           li.innerHTML = `<b>${dayLabel(s.ms)} ${hm(s.ms)}</b><span>${s.dur ? "停留 " + dur(s.dur) : "停留 —"}${s.n > 1 ? " · 合併 " + s.n + " 筆" : ""}</span>`;
           dw.forEach((x) => { const e = document.createElement("em"); e.textContent = `${x.k}${x.who ? "（" + (x.who === "ian" ? "Ian" : "Celine") + "）" : ""}：${x.t.length > 30 ? x.t.slice(0, 30) + "…" : x.t}`; li.appendChild(e); });
@@ -1209,11 +1218,12 @@ function greet() {
     else if (d === start.getDate() && n > 1) { const mo = (now.getFullYear() - start.getFullYear()) * 12 + m - 1 - start.getMonth(); t = `今天是我們的第 ${mo} 個月 🎉`; party = true; }
   }
   if (!t && h >= 1 && h < 5) t = "這麼晚還不睡？看完就去睡喔。";
-  if (party) { setTimeout(() => confetti(), 900); setTimeout(() => dogParty(8), 1200); logEgg("special", t); } else if (t) logEgg("night", t);
+  if (party) { setTimeout(() => confetti(), 900); setTimeout(() => dogParty(5), 1200); logEgg("special", t); } else if (t) logEgg("night", t);
   if (t) setTimeout(() => eggToast(t, 7000), 1100);
 }
 // 狗狗派對：一群狗在畫面上亂飛，會撞牆反彈；可以用手指拖、甩，點一下會講話；20 秒後自己散場（或按「收起狗狗」）
-function dogParty(n = 9, nums) {
+function dogParty(n = 5, nums) {
+  if (document.getElementById("stats")) return;   // 儀表板開著時不放狗
   document.querySelector(".dogs")?.remove();
   nums ||= freshDogs(n);
   const layer = document.createElement("div"); layer.className = "dogs";
@@ -1269,7 +1279,7 @@ function freshDogs(n) {
   let pool = HAPPY.filter((x) => !seen.includes(x)); if (pool.length < n) { seen = []; pool = [...HAPPY]; }
   const pick = pool.sort(() => Math.random() - .5).slice(0, n); store.set("c-dogs-seen", JSON.stringify([...seen, ...pick])); return pick;
 }
-const dogWalk = (nums) => dogParty(nums ? nums.length : 9, nums);
+const dogWalk = (nums) => dogParty(nums ? nums.length : 5, nums);
 // 同一台裝置一天內第二次打開（隔 3 分鐘以上才算另一次）：狗狗出來迎接
 function againToday() {
   const today = new Date().toDateString(); let o = {}; try { o = JSON.parse(store.get("c-opens") || "{}"); } catch {}
@@ -1285,9 +1295,9 @@ function againToday() {
   const shows = [{ at: 120, t: "看了 2 分鐘了，狗狗出來散步一下" }, { at: 300, t: "5 分鐘了！換新的狗狗出來" }];
   const order = [];   // 兩批不重複（用 freshDogs 挑）
   setInterval(() => {
-    if (step >= shows.length || document.hidden || !$("board").classList.contains("on")) return;
+    if (step >= shows.length || document.hidden || !$("board").classList.contains("on") || $("stats")) return;
     if ((seen += 5) >= shows[step].at) {
-      dogWalk(freshDogs(9)); eggToast(shows[step].t, 6000); logEgg("parade", shows[step].at / 60 + " 分鐘"); step++;
+      dogWalk(freshDogs(5)); eggToast(shows[step].t, 6000); logEgg("parade", shows[step].at / 60 + " 分鐘"); step++;
     }
   }, 5000); }
 
