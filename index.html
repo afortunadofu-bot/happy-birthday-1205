@@ -278,6 +278,9 @@ textarea.edit{width:100%;min-height:120px;font:inherit;font-size:18px;border:1px
 .dog-say.big{animation:say 8s forwards;font-size:18px;padding:12px 18px;border-radius:16px;border:2px solid #cbaa6b;white-space:normal;width:max-content;max-width:72vw;text-align:center}
 .peek{position:absolute;width:86px;top:-40px;left:calc(50% + var(--side) * 38%);transform:translateX(-50%);animation:peek 4.2s forwards;pointer-events:none;filter:drop-shadow(0 4px 8px #0008);z-index:2}
 @keyframes peek{0%{opacity:0;transform:translate(-50%,30px) rotate(0)}12%{opacity:1;transform:translate(-50%,0) rotate(-8deg)}20%{transform:translate(-50%,-4px) rotate(6deg)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,20px)}}
+.saver{position:fixed;inset:0;z-index:57;background:#0008;transition:opacity .5s;animation:in .6s}
+.saver.bye{opacity:0}
+.saver img{position:absolute;left:0;top:0;height:auto;transition:transform .35s cubic-bezier(.3,1.4,.5,1),filter .35s;will-change:transform}
 .confetti{position:fixed;top:-12px;z-index:65;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--rt))}}
 
@@ -359,7 +362,8 @@ main.tab-wish .filter,main.tab-wish #feed,main.tab-wish #end,main.tab-wish .repl
 .wish-foot img{width:110px;animation:bob 3s ease-in-out infinite;cursor:pointer}
 .wish-foot p{font-family:var(--serif);font-size:18px;color:var(--cream);margin-top:12px;letter-spacing:.06em}
 .wish-foot small{display:block;font-size:13px;color:var(--muted);margin-top:6px;letter-spacing:.08em}
-.wish-foot button{margin-top:18px;background:none;border:1px solid #cbaa6b88;color:var(--gold);font:inherit;font-size:15px;letter-spacing:.12em;padding:11px 26px}
+.wish-foot .wish-add.foot{max-width:420px;margin:18px auto 0}.foot-who{font-size:12px;color:var(--pink);margin-top:8px;min-height:1em}
+.wish-foot .x-old{margin-top:18px;background:none;border:1px solid #cbaa6b88;color:var(--gold);font:inherit;font-size:15px;letter-spacing:.12em;padding:11px 26px}
 main.tab-wish #wishSec{display:block;animation:in .5s}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
 .wish-add{display:flex;gap:8px;margin-bottom:8px}
@@ -374,6 +378,8 @@ main.tab-wish #wishSec{display:block;animation:in .5s}
 .wish .t{font-size:18px;line-height:1.5;word-break:break-word}
 .wish .m{font-size:12px;color:#8f8473;margin-top:4px;line-height:1.6}
 .wish .m .ok{color:#6f8a76;font-weight:700}
+.wish.w-ian{background:var(--paper2)}.wish.w-ian .m b{color:#6f8a76}.wish.w-celine .m b{color:#c07a72}
+.wish{border-left:4px solid #c07a7266}.wish.w-ian{border-left-color:#6f8a7688}
 .wish .x{flex:none;background:none;border:0;color:#b3a892;font-size:18px;padding:0 2px;cursor:pointer}
 .wish.done{opacity:.72}
 .wish.done .t{text-decoration:line-through;text-decoration-color:#ec9c94;text-decoration-thickness:2px}
@@ -452,7 +458,7 @@ main.tab-wish #wishSec{display:block;animation:in .5s}
     <div class="wish-add"><input id="wishText" maxlength="100" placeholder="想跟你一起去／一起做⋯⋯" enterkeyhint="done"><button id="wishAdd">許願</button></div>
     <div class="wish-who">我是 <button data-w="ian">Ian</button><button data-w="celine">Celine</button></div>
     <div id="wishList"></div>
-    <div class="wish-foot"><img src="stickers/s53.png" alt=""><p id="wishFootT">還有什麼想一起做的？</p><small>想到就寫下來，一件一件慢慢做。</small><button id="wishMore">＋ 再許一個願</button></div>
+    <div class="wish-foot"><img src="stickers/s53.png" alt=""><p id="wishFootT">還有什麼想一起做的？</p><small>想到就寫下來，一件一件慢慢做。</small><div class="wish-add foot"><input id="wishText2" maxlength="100" placeholder="再許一個願⋯⋯" enterkeyhint="done"><button id="wishAdd2">許願</button></div><div class="foot-who" id="footWho"></div></div>
   </section>
   <div class="filter"><button data-f="" class="on">全部</button><button data-f="ian">Ian 寫的</button><button data-f="celine">Celine 寫的</button></div>
   <div id="feed"></div>
@@ -719,6 +725,7 @@ const EGGS = {
   parade:  { name: "狗狗出來玩", how: "同一次打開、畫面亮著累積滿 2 分鐘出現一次，滿 5 分鐘再出現一批不同的狗（切走或鎖螢幕不算時間）" },
   again:   { name: "今天又來了", how: "同一台裝置同一天第 2 次打開（和上一次隔 3 分鐘以上才算），狗狗出來迎接" },
   fly:     { name: "玩飛來飛去的狗", how: "狗狗在畫面上飛的時候，點一下狗（會講話）或用手指把狗甩出去" },
+  dvd:     { name: "螢幕保護狗", how: "在留言板 40 秒都沒碰畫面，一隻狗會像 DVD 螢幕保護程式一樣彈來彈去；撞牆會轉、換顏色，撞到角落撒彩帶" },
   card:    { name: "留言卡探頭狗", how: "任何一張留言卡在 0.4 秒內連點兩下，卡片旁邊會探出一隻狗" },
   night:   { name: "半夜叫你睡", how: "凌晨 1:00～4:59 打開網頁進到留言板時（同一次只跳一次）" },
   special: { name: "紀念日彩帶", how: "在 12/5 生日、5/1 交往週年、每月 1 號、在一起第 100／200／250／365… 天當天打開，會撒彩帶＋狗狗" },
@@ -1198,6 +1205,33 @@ document.addEventListener("click", (e) => {
       setTimeout(() => bubbleAt(e.clientX, e.clientY - 40, say), 300); logEgg("card", say);
     } else lastTap = { t: now, el: n };
   }); }
+// 螢幕保護程式狗：在留言板閒著 40 秒沒碰畫面，一隻狗像 DVD 螢幕保護程式一樣彈來彈去，撞到牆會轉向、換顏色；撞到角落會撒彩帶。點一下就收起來
+{ let idleT, on = false;
+  const stopSaver = () => { const el = document.querySelector(".saver"); if (el) { on = false; el.classList.add("bye"); setTimeout(() => el.remove(), 500); } };
+  const startSaver = () => {
+    if (on || !$("board").classList.contains("on") || $("stats") || document.querySelector(".dogs") || document.hidden) return;
+    on = true; const layer = document.createElement("div"); layer.className = "saver";
+    const img = document.createElement("img"); img.alt = ""; layer.appendChild(img); document.body.appendChild(layer);
+    let dogs = freshDogs(1).concat(HAPPY.filter(() => Math.random() < .3)), di = 0, hue = 0, rot = 0, flip = 1, bounces = 0;
+    const setDog = () => { img.src = `stickers/s${String(dogs[di++ % dogs.length]).padStart(2, "0")}.png`; };
+    setDog(); const size = Math.min(140, innerWidth / 3); img.style.width = size + "px";
+    let x = Math.random() * (innerWidth - size), y = 80 + Math.random() * (innerHeight - size - 160), vx = 1.3, vy = 1.1;
+    const hit = (corner) => { bounces++; hue = (hue + 70 + Math.random() * 80) % 360; rot = (rot + (Math.random() < .5 ? -90 : 90)); flip = -flip; setDog();
+      if (corner) { confetti(40); eggToast("撞到角落了！🎉", 6000); logEgg("dvd", "撞到角落"); } };
+    logEgg("dvd", "螢幕保護狗出現");
+    const step = () => { if (!on) return;
+      const w = img.offsetWidth || size, h = img.offsetHeight || size; x += vx; y += vy; let hx = false, hy = false;
+      if (x <= 0 || x >= innerWidth - w) { vx = -vx; x = Math.max(0, Math.min(innerWidth - w, x)); hx = true; }
+      if (y <= 0 || y >= innerHeight - h) { vy = -vy; y = Math.max(0, Math.min(innerHeight - h, y)); hy = true; }
+      if (hx || hy) hit(hx && hy);
+      img.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scaleX(${flip})`; img.style.filter = `hue-rotate(${hue}deg) saturate(1.4) drop-shadow(0 8px 14px #000a)`;
+      requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    layer.onclick = stopSaver;
+  };
+  const poke = () => { clearTimeout(idleT); if (on) return; idleT = setTimeout(startSaver, 40000); };
+  ["pointerdown", "scroll", "keydown", "touchstart"].forEach((ev) => addEventListener(ev, poke, { passive: true }));
+  poke(); }
 // 彩帶
 function confetti(n = 70) {
   for (let i = 0; i < n; i++) { const c = document.createElement("div"); c.className = "confetti";
@@ -1404,7 +1438,10 @@ document.querySelectorAll(".tabs button, .tb-tabs button").forEach(b => b.onclic
   $("fab").style.display = b.dataset.t === "wish" ? "none" : "";
 });
 // 許願清單最下面：再許一個願（捲回輸入框）、點小狗會講話
-$("wishMore").onclick = () => { const t = $("wishText"); scrollTo({ top: t.getBoundingClientRect().top + scrollY - 160, behavior: "smooth" }); setTimeout(() => t.focus(), 450); };
+// 最下面也可以直接許願（用同一個「我是」身分）
+const addWish2 = () => { const v = $("wishText2").value.trim(); if (!v) return; if (!who) { $("footWho").textContent = "先在最上面選「我是 Ian／Celine」喔"; return; }
+  $("wishText").value = v; $("wishText2").value = ""; $("footWho").textContent = ""; addWish(); };
+$("wishAdd2").onclick = addWish2; $("wishText2").onkeydown = (e) => { if (e.key === "Enter") addWish2(); };
 { const FOOT = ["還有什麼想一起做的？", "下一個願望是什麼呢", "慢慢來，我們有很多時間"]; let k = 0;
   document.querySelector(".wish-foot img").onclick = (e) => { k = (k + 1) % FOOT.length; $("wishFootT").textContent = FOOT[k]; hearts(e.clientX, e.clientY, 6); }; }
 const wapi = {
@@ -1433,7 +1470,7 @@ function listenWishes() {
     list.innerHTML = "";
     const row = (d, k) => {
       const m = d.data(), el = document.createElement("div");
-      el.className = "wish" + (m.done ? " done" : ""); el.style.setProperty("--r", `${((k * 37) % 5 - 2) * .4}deg`);
+      el.className = "wish w-" + (m.who || "celine") + (m.done ? " done" : ""); el.style.setProperty("--r", `${((k * 37) % 5 - 2) * .4}deg`);
       el.innerHTML = '<button class="box"></button><div class="txt"><div class="t"></div><div class="m"></div></div><button class="x" aria-label="刪除">×</button>';
       el.querySelector(".box").textContent = m.done ? "✓" : "";
       el.querySelector(".t").textContent = m.text;
