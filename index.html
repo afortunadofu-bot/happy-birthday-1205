@@ -725,7 +725,7 @@ const EGGS = {
   parade:  { name: "狗狗出來玩", how: "同一次打開、畫面亮著累積滿 2 分鐘出現一次，滿 5 分鐘再出現一批不同的狗（切走或鎖螢幕不算時間）" },
   again:   { name: "今天又來了", how: "同一台裝置同一天第 2 次打開（和上一次隔 3 分鐘以上才算），狗狗出來迎接" },
   fly:     { name: "玩飛來飛去的狗", how: "狗狗在畫面上飛的時候，點一下狗（會講話）或用手指把狗甩出去" },
-  dvd:     { name: "螢幕保護狗", how: "在留言板 40 秒都沒碰畫面，一隻狗會像 DVD 螢幕保護程式一樣彈來彈去；撞牆會轉、換顏色，撞到角落撒彩帶" },
+  dvd:     { name: "螢幕保護狗", how: "在留言板 10 秒都沒碰畫面，一隻睡覺的狗會像 DVD 螢幕保護程式一樣彈來彈去；撞牆會轉、換顏色，撞到角落撒彩帶" },
   card:    { name: "留言卡探頭狗", how: "任何一張留言卡在 0.4 秒內連點兩下，卡片旁邊會探出一隻狗" },
   night:   { name: "半夜叫你睡", how: "凌晨 1:00～4:59 打開網頁進到留言板時（同一次只跳一次）" },
   special: { name: "紀念日彩帶", how: "在 12/5 生日、5/1 交往週年、每月 1 號、在一起第 100／200／250／365… 天當天打開，會撒彩帶＋狗狗" },
@@ -1205,15 +1205,15 @@ document.addEventListener("click", (e) => {
       setTimeout(() => bubbleAt(e.clientX, e.clientY - 40, say), 300); logEgg("card", say);
     } else lastTap = { t: now, el: n };
   }); }
-// 螢幕保護程式狗：在留言板閒著 40 秒沒碰畫面，一隻狗像 DVD 螢幕保護程式一樣彈來彈去，撞到牆會轉向、換顏色；撞到角落會撒彩帶。點一下就收起來
+// 螢幕保護程式狗：在留言板閒著 10 秒沒碰畫面，一隻狗像 DVD 螢幕保護程式一樣彈來彈去，撞到牆會轉向、換顏色；撞到角落會撒彩帶。點一下就收起來
 { let idleT, on = false;
   const stopSaver = () => { const el = document.querySelector(".saver"); if (el) { on = false; el.classList.add("bye"); setTimeout(() => el.remove(), 500); } };
   const startSaver = () => {
     if (on || !$("board").classList.contains("on") || $("stats") || document.querySelector(".dogs") || document.hidden) return;
     on = true; const layer = document.createElement("div"); layer.className = "saver";
     const img = document.createElement("img"); img.alt = ""; layer.appendChild(img); document.body.appendChild(layer);
-    let dogs = freshDogs(1).concat(HAPPY.filter(() => Math.random() < .3)), di = 0, hue = 0, rot = 0, flip = 1, bounces = 0;
-    const setDog = () => { img.src = `stickers/s${String(dogs[di++ % dogs.length]).padStart(2, "0")}.png`; };
+    let hue = 0, rot = 0, flip = 1, bounces = 0;
+    const setDog = () => {}; img.src = "stickers/sleep.png";
     setDog(); const size = Math.min(140, innerWidth / 3); img.style.width = size + "px";
     let x = Math.random() * (innerWidth - size), y = 80 + Math.random() * (innerHeight - size - 160), vx = 1.3, vy = 1.1;
     const hit = (corner) => { bounces++; hue = (hue + 70 + Math.random() * 80) % 360; rot = (rot + (Math.random() < .5 ? -90 : 90)); flip = -flip; setDog();
@@ -1229,7 +1229,7 @@ document.addEventListener("click", (e) => {
     requestAnimationFrame(step);
     layer.onclick = stopSaver;
   };
-  const poke = () => { clearTimeout(idleT); if (on) return; idleT = setTimeout(startSaver, 40000); };
+  const poke = () => { clearTimeout(idleT); if (on) return; idleT = setTimeout(startSaver, 10000); };
   ["pointerdown", "scroll", "keydown", "touchstart"].forEach((ev) => addEventListener(ev, poke, { passive: true }));
   poke(); }
 // 彩帶
