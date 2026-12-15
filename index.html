@@ -1224,7 +1224,7 @@ document.addEventListener("click", (e) => {
       if (x <= 0 || x >= innerWidth - w) { vx = -vx; x = Math.max(0, Math.min(innerWidth - w, x)); hx = true; }
       if (y <= 0 || y >= innerHeight - h) { vy = -vy; y = Math.max(0, Math.min(innerHeight - h, y)); hy = true; }
       if (hx || hy) hit(hx && hy);
-      img.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scaleX(${flip})`; img.style.filter = `hue-rotate(${hue}deg) saturate(1.4) drop-shadow(0 8px 14px #000a)`;
+      img.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scaleX(${flip})`; img.style.filter = `drop-shadow(0 0 10px hsl(${hue} 90% 70%)) drop-shadow(0 0 22px hsl(${hue} 90% 60% / .8))`;   // 本體不變色，只有外面光環換顏色
       requestAnimationFrame(step); };
     requestAnimationFrame(step);
     layer.onclick = stopSaver;
