@@ -1215,7 +1215,7 @@ document.addEventListener("click", (e) => {
     let hue = 0, rot = 0, flip = 1, bounces = 0;
     const setDog = () => {}; img.src = "stickers/sleep.png";
     setDog(); const size = Math.min(140, innerWidth / 3); img.style.width = size + "px";
-    let x = Math.random() * (innerWidth - size), y = 80 + Math.random() * (innerHeight - size - 160), vx = 1.3, vy = 1.1;
+    let x = Math.random() * (innerWidth - size), y = 80 + Math.random() * (innerHeight - size - 160), vx = 1.9, vy = 1.6;
     const hit = (corner) => { bounces++; hue = (hue + 70 + Math.random() * 80) % 360; rot = (rot + (Math.random() < .5 ? -90 : 90)); flip = -flip; setDog();
       if (corner) { confetti(40); eggToast("撞到角落了！🎉", 6000); logEgg("dvd", "撞到角落"); } };
     logEgg("dvd", "螢幕保護狗出現");
